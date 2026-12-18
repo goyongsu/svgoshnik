@@ -8,10 +8,11 @@ jobs:
   build:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: node Tests/engine.test.cjs
       - run: node Tests/interactions.test.cjs
       - run: node Tests/appearance.test.cjs
@@ -25,7 +26,7 @@ jobs:
       - run: bash Scripts/test-app-update.sh
       - run: bash Scripts/test-thumbnails.sh
       - run: bash Scripts/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: svgoshnik-macOS-universal
           path: build/svgoshnik-0.9.3-macOS-universal.zip
