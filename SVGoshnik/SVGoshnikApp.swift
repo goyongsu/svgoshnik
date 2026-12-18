@@ -1,0 +1,59 @@
+import SwiftUI
+import AppKit
+
+@main
+@MainActor
+struct SVGoshnikApp: App {
+    @StateObject private var workspace = Workspace()
+    @AppStorage("appearance.theme") private var theme: AppTheme = .system
+    var body: some Scene {
+        Window("svgoshnik", id: "main") {
+            ContentView(workspace: workspace, theme: $theme)
+                .preferredColorScheme(theme.preferredScheme)
+                .onChange(of: theme, initial: true) { _, value in value.applyToAppKit() }
+        }
+        .defaultSize(width: 1200, height: 760)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Новая коллекция…") { workspace.createCollection() }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                Button("Новая вложенная коллекция…") {
+                    if let id = workspace.activeCollection { workspace.createCollection(parentID: id) }
+                }
+                .disabled(workspace.activeCollection == nil)
+                Divider()
+                Button("Добавить SVG…") { workspace.openFiles() }.keyboardShortcut("o")
+                Button("Вставить SVG-код…") { workspace.pastePresented = true }.keyboardShortcut("v", modifiers: [.command, .shift])
+                Divider()
+                Button("Экспортировать все…") { workspace.export(selectedOnly: false, zip: false) }
+                    .keyboardShortcut("e").disabled(workspace.readyItems.isEmpty || workspace.busy || workspace.exporting)
+                Button("Экспортировать все в ZIP…") { workspace.export(selectedOnly: false, zip: true) }
+                    .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(workspace.readyItems.isEmpty || workspace.busy || workspace.exporting)
+            }
+            CommandMenu("Оформление") {
+                Picker("Цветовая тема", selection: $theme) {
+                    ForEach(AppTheme.allCases, id: \.self) { value in
+                        Text(value.title).tag(value)
+                    }
+                }
+            }
+            CommandMenu("Оптимизация") {
+                Button("Оптимизировать все") { workspace.restart() }.keyboardShortcut("r").disabled(workspace.items.isEmpty)
+                Button("Остановить очередь") { workspace.stop() }.disabled(!workspace.busy)
+                Divider()
+                Button("Настройки по умолчанию") { workspace.settings = OptimizationSettings() }
+            }
+            CommandMenu("Файлы") {
+                Button("Выбрать все видимые") { workspace.selectAll() }.keyboardShortcut("a", modifiers: [.command, .shift])
+                Button("Подробный просмотр") {
+                    if let item = workspace.selection.first { workspace.openDetail(item.id) }
+                }.keyboardShortcut("y", modifiers: [.command]).disabled(workspace.selection.isEmpty)
+                Button("Полноэкранный просмотр") { workspace.requestFullPreview() }
+                    .disabled(workspace.focused == nil)
+                Button("Теги выбранных SVG…") { workspace.requestTagEdit(workspace.selected) }
+                    .disabled(workspace.selected.isEmpty)
+                Button("Удалить выбранные") { workspace.removeSelection() }.keyboardShortcut(.delete, modifiers: [.command]).disabled(workspace.selected.isEmpty)
+            }
+        }
+    }
+}

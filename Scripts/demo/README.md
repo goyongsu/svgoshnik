@@ -1,0 +1,3 @@
+# Demo asset generation (optional)
+
+This 15-second UI illustration is not a recording of macOS; sample sizes are actual SVGO 4.1.0 results stored in docs/assets/demo-data.js. Normal macOS build does not depend on these tools. The frame rendering script uses Python/Pillow, FFmpeg with librsvg, and Inter, Lora, DejaVu Sans fonts installed at Linux paths (adapt paths on other systems). Run from the repository root with `python Scripts/demo/render.py`. Use the six output frames to create a 15-second silent MP4 (2.5 seconds per frame), GIF and poster. Do not copy private files or credentials into demo materials.

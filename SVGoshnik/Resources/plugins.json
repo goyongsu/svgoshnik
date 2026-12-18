@@ -1,0 +1,2280 @@
+{
+  "plugins": [
+    {
+      "id": "removeDoctype",
+      "name": "Remove doctype",
+      "enabledByDefault": true,
+      "description": "Удаляет декларацию DOCTYPE в начале XML-документа. Она обычно не нужна для отрисовки современного SVG.",
+      "recommendation": "Включайте для обычных веб-иконок и иллюстраций; выключите, если система требует DTD. Если документ зависит от объявлений сущностей или проверки по DTD, удаление DOCTYPE может нарушить обработку."
+    },
+    {
+      "id": "removeXMLProcInst",
+      "name": "Remove XML instructions",
+      "enabledByDefault": true,
+      "description": "Удаляет XML-декларацию вида <?xml version=\"1.0\" encoding=\"UTF-8\"?>. Это не удаляет все произвольные инструкции обработки.",
+      "recommendation": "Включайте для компактного UTF-8 SVG; отключайте, если принимающая XML-система требует декларацию."
+    },
+    {
+      "id": "removeComments",
+      "name": "Remove comments",
+      "enabledByDefault": true,
+      "description": "Удаляет обычные XML-комментарии. SVGO сохраняет комментарии, соответствующие встроенным шаблонам сохранения.",
+      "recommendation": "Включайте, если примечания не нужны в итоговом файле.",
+      "warning": "Служебные заметки, авторские указания и сведения о лицензии могут исчезнуть. Проверьте обязательные уведомления перед распространением."
+    },
+    {
+      "id": "removeMetadata",
+      "name": "Remove <metadata>",
+      "enabledByDefault": true,
+      "description": "Удаляет блоки <metadata>, включая RDF, сведения об авторе, лицензии и данные редакторов.",
+      "recommendation": "Полезно при подготовке компактной копии для показа; отключайте для архивного или лицензионного файла.",
+      "warning": "Не заменяет проверку прав: могут быть удалены необходимые сведения об авторстве, лицензии и происхождении."
+    },
+    {
+      "id": "removeXMLNS",
+      "name": "Remove xmlns",
+      "enabledByDefault": false,
+      "description": "Удаляет атрибут xmlns у элементов <svg>. Он указывает XML-парсерам, что элементы относятся к SVG.",
+      "recommendation": "Включайте только для SVG, вставляемого непосредственно в HTML. Для отдельного файла или экспорта в редактор оставляйте выключенным.",
+      "warning": "Отдельный SVG без пространства имён может не открыться в браузере или графическом редакторе. Предпросмотр приложения временно добавляет xmlns, поэтому не выявляет эту проблему."
+    },
+    {
+      "id": "removeEditorsNSData",
+      "name": "Remove editor data",
+      "enabledByDefault": true,
+      "description": "Удаляет данные известных редакторов в их пространствах имён, например Inkscape и Illustrator.",
+      "recommendation": "Включайте для готового изображения; сохраняйте отдельный редактируемый оригинал.",
+      "warning": "Направляющие, данные слоёв и другие служебные сведения редактора могут исчезнуть, даже если изображение выглядит так же."
+    },
+    {
+      "id": "cleanupAttrs",
+      "name": "Clean up attribute whitespace",
+      "enabledByDefault": true,
+      "description": "Нормализует пробелы, переносы строк и отступы внутри значений атрибутов.",
+      "recommendation": "Обычно полезно для уменьшения XML; выключите, если требуется сохранить исходное текстовое оформление атрибутов."
+    },
+    {
+      "id": "mergeStyles",
+      "name": "Merge styles",
+      "enabledByDefault": true,
+      "description": "Объединяет подходящие внутренние блоки <style> с CSS в один, сохраняя медиавыражения.",
+      "recommendation": "Включайте для статического SVG с несколькими таблицами стилей; отключайте, если код должен сохранять отдельные блоки."
+    },
+    {
+      "id": "inlineStyles",
+      "name": "Inline styles",
+      "enabledByDefault": true,
+      "description": "Переносит подходящие правила из <style> в атрибут style элементов. По умолчанию обрабатывает правила для одиночных совпадений без псевдоклассов.",
+      "recommendation": "Полезно для статических файлов. Отключите, если SVG должен сохранять CSS-структуру для дальнейшей стилизации. Может изменить каскад при внешнем CSS, динамической смене классов или взаимодействии с другими правилами."
+    },
+    {
+      "id": "minifyStyles",
+      "name": "Minify styles",
+      "enabledByDefault": true,
+      "description": "Сжимает CSS в <style> и style: сокращает синтаксис и может удалять селекторы, не используемые внутри документа.",
+      "recommendation": "Включайте для автономной иллюстрации. Внешняя разметка, будущие классы или динамическое использование правил могут быть неизвестны оптимизатору. Для таких SVG лучше отключить."
+    },
+    {
+      "id": "convertStyleToAttrs",
+      "name": "Style to attributes",
+      "enabledByDefault": false,
+      "description": "Преобразует поддерживаемые свойства из style в SVG-атрибуты, например style=\"fill:red\" в fill=\"red\".",
+      "recommendation": "Подходит для простых статических изображений и упрощения разметки.",
+      "warning": "У inline-стиля и атрибута разный приоритет в CSS; внешний CSS и !important могут изменить результат."
+    },
+    {
+      "id": "cleanupIds",
+      "name": "Clean up IDs",
+      "enabledByDefault": true,
+      "description": "Удаляет ID, которые движок считает неиспользуемыми, и сокращает используемые ID с обновлением распознанных внутренних ссылок.",
+      "recommendation": "Включайте для автономных иконок. Выключайте при использовании SVG из CSS, JavaScript, спрайтов или по внешним ссылкам.",
+      "warning": "ID могут измениться или исчезнуть; внешние ссылки, анимация и CSS могут перестать работать. Короткие ID разных встроенных SVG могут конфликтовать."
+    },
+    {
+      "id": "removeRasterImages",
+      "name": "Remove raster images",
+      "enabledByDefault": false,
+      "description": "Удаляет <image>, если в xlink:href распознаётся JPEG, PNG или GIF (путь либо data URI). Не является универсальным удалением всех растров.",
+      "recommendation": "Включайте, только если растровые элементы специально не нужны в результате.",
+      "warning": "Удаляет часть изображения без замены вектором. Фотографии и текстуры могут исчезнуть. Ссылки только в href, без xlink:href, этот плагин может не распознать."
+    },
+    {
+      "id": "removeUselessDefs",
+      "name": "Remove unused defs",
+      "enabledByDefault": true,
+      "description": "Удаляет элементы в <defs> и некоторых других неотрисовываемых контейнерах, не имеющие пригодных ID, сохраняя определения с ID.",
+      "recommendation": "Включайте для обычного автономного SVG; проверяйте файлы-шаблоны с нестандартной структурой."
+    },
+    {
+      "id": "cleanupNumericValues",
+      "name": "Round/rewrite numbers",
+      "enabledByDefault": true,
+      "description": "Округляет отдельные числовые атрибуты и viewBox, убирает лишние нули и px, иногда сокращает единицы длины. Использует точность чисел.",
+      "recommendation": "При 3 обычно получается хороший баланс. Для сложных контуров и малых координат выбирайте 4–8.",
+      "warning": "При точности чисел 0 этот плагин в приложении получает 1, но другие плагины могут округлять до целых. Округление может менять координаты, размеры или прозрачность."
+    },
+    {
+      "id": "cleanupListOfValues",
+      "name": "Round/rewrite number lists",
+      "enabledByDefault": false,
+      "description": "Округляет списки чисел в points, viewBox, stroke-dasharray, координатах текста и других поддерживаемых атрибутах. Использует точность чисел.",
+      "recommendation": "Включайте для компактных полигонов и списков координат; выбирайте 4–8 при требовании точности.",
+      "warning": "Низкая точность может менять форму, длину штрихов и положение отдельных символов."
+    },
+    {
+      "id": "convertColors",
+      "name": "Minify colours",
+      "enabledByDefault": true,
+      "description": "Сокращает запись цветов: например #ff0000 → red или #ffffff → #fff; числовой RGB переводит в короткую запись. В SVGO 4.1.0 сохраняется регистр имён пользовательских CSS-переменных (исправление появилось в 4.0.2).",
+      "recommendation": "Обычно можно включить: цель — уменьшить код, а не изменить палитру. Проверяйте дробные значения RGB."
+    },
+    {
+      "id": "removeUnknownsAndDefaults",
+      "name": "Remove unknowns & defaults",
+      "enabledByDefault": true,
+      "description": "Удаляет неизвестные для схемы SVGO элементы и атрибуты, а также избыточные значения по умолчанию.",
+      "recommendation": "Полезно для стандартных статических файлов; выключайте при нестандартных расширениях.",
+      "warning": "Может удалить пользовательские конструкции, часть атрибутов доступности (например role при определённых условиях) и данные, нужные конкретному приложению."
+    },
+    {
+      "id": "removeNonInheritableGroupAttrs",
+      "name": "Remove unneeded group attrs",
+      "enabledByDefault": true,
+      "description": "Удаляет у групп <g> презентационные атрибуты, которые не наследуются дочерними элементами и не нужны самой группе.",
+      "recommendation": "Включайте для обычных статических групп; выключите для разметки, чьи атрибуты читают внешние инструменты."
+    },
+    {
+      "id": "removeUselessStrokeAndFill",
+      "name": "Remove useless stroke & fill",
+      "enabledByDefault": true,
+      "description": "Удаляет избыточные настройки обводки и заливки, когда они не влияют на отрисовку, например параметры невидимой обводки.",
+      "recommendation": "Включайте для статических изображений без динамической стилизации. Если заливка или обводка меняются внешним CSS или скриптом, удалённые настройки могли понадобиться."
+    },
+    {
+      "id": "removeViewBox",
+      "name": "Remove viewBox",
+      "enabledByDefault": false,
+      "description": "Удаляет viewBox при его совпадении с заданными width и height и нулевым началом координат.",
+      "recommendation": "Оставляйте выключенным для адаптивных иконок, логотипов и масштабируемой графики.",
+      "warning": "Без viewBox SVG может перестать корректно масштабироваться при изменении размера. Не сочетайте без проверки с Prefer viewBox to width/height."
+    },
+    {
+      "id": "cleanupEnableBackground",
+      "name": "Remove/tidy enable-background",
+      "enabledByDefault": true,
+      "description": "Удаляет устаревший enable-background, когда фильтры не используются, и упрощает поддерживаемые его значения.",
+      "recommendation": "Включайте для современных статических SVG, проверяя иллюстрации со сложными фильтрами."
+    },
+    {
+      "id": "removeHiddenElems",
+      "name": "Remove hidden elements",
+      "enabledByDefault": true,
+      "description": "Удаляет элементы, которые SVGO считает неотображаемыми: например с opacity=\"0\", display=\"none\" или некоторыми нулевыми размерами.",
+      "recommendation": "Включайте для статического результата; выключайте для интерактивных файлов и шаблонов.",
+      "warning": "Скрытый сейчас слой может быть нужен для анимации, смены состояния или последующего редактирования."
+    },
+    {
+      "id": "removeEmptyText",
+      "name": "Remove empty text",
+      "enabledByDefault": true,
+      "description": "Удаляет пустые <text> и <tspan>, а также некоторые бесполезные <tref>.",
+      "recommendation": "Включайте для готовых статических иллюстраций. Отключайте, если пустой текст служит заполняемым шаблоном."
+    },
+    {
+      "id": "convertShapeToPath",
+      "name": "Shapes to (smaller) paths",
+      "enabledByDefault": true,
+      "description": "Преобразует подходящие прямоугольники, линии, многоугольники и ломаные в компактные <path>. По умолчанию не преобразует все окружности и эллипсы в дуги.",
+      "recommendation": "Включайте для минимального файла. Точность чисел влияет на создаваемые координаты.",
+      "warning": "Свойства исходных фигур x, width, points и т. п. заменяются данными d; их отдельное редактирование или анимация могут перестать работать."
+    },
+    {
+      "id": "moveElemsAttrsToGroup",
+      "name": "Move attrs to parent group",
+      "enabledByDefault": true,
+      "description": "Переносит совпадающие наследуемые атрибуты дочерних элементов на родительскую группу <g>, чтобы убрать повторы.",
+      "recommendation": "Подходит для статических изображений с одинаковыми стилями в группе. Внешние CSS-селекторы и код, ожидающие атрибут именно у дочернего элемента, могут изменить поведение."
+    },
+    {
+      "id": "moveGroupAttrsToElems",
+      "name": "Move group attrs to elements",
+      "enabledByDefault": true,
+      "description": "В подходящих группах переносит transform с <g> к дочерним элементам. Это позволяет затем упрощать контуры и группы.",
+      "recommendation": "Включайте для компактной отрисовки; выключайте при необходимости сохранить исходные групповые трансформации. Код или анимация, зависящие от transform группы, могут перестать работать."
+    },
+    {
+      "id": "collapseGroups",
+      "name": "Collapse useless groups",
+      "enabledByDefault": true,
+      "description": "Убирает избыточные группы: разворачивает группы без атрибутов или переносит допустимые атрибуты на единственного потомка.",
+      "recommendation": "Полезно для готового изображения; отключайте, если структура групп важна при редактировании. Меняет дерево XML, поэтому могут нарушиться внешние селекторы, скрипты или организация объектов."
+    },
+    {
+      "id": "convertPathData",
+      "name": "Round/rewrite paths",
+      "enabledByDefault": true,
+      "description": "Сокращает команды d, преобразует подходящие кривые, удаляет лишние сегменты и может применять transform к координатам. Использует обе точности. В версии 4.1.0 включены исправления 4.0.2 для последовательных команд t и обработки путей.",
+      "recommendation": "Для обычных иконок начните с 3/5. Для тонких деталей и кривых используйте 5–8.",
+      "warning": "При малой точности детали могут смещаться или исчезнуть; меняется также структура команд, на которую может опираться анимация пути."
+    },
+    {
+      "id": "convertEllipseToCircle",
+      "name": "Convert non-eccentric <ellipse> to <circle>",
+      "enabledByDefault": true,
+      "description": "Заменяет эллипсы с одинаковыми радиусами rx и ry (и некоторые эквивалентные случаи) на <circle>.",
+      "recommendation": "Включайте для статических круглых фигур; отключайте, если нужны именно параметры эллипса."
+    },
+    {
+      "id": "convertTransform",
+      "name": "Round/rewrite transforms",
+      "enabledByDefault": true,
+      "description": "Сокращает и объединяет transform, gradientTransform и patternTransform; может преобразовать matrix в более компактные операции.",
+      "recommendation": "Начните с точности трансформаций 5. Для сложных поворотов, масштабов и градиентов повышайте до 6–8.",
+      "warning": "Округление изменяет положение, угол или масштаб; изменение структуры transform также может повлиять на анимацию."
+    },
+    {
+      "id": "removeEmptyAttrs",
+      "name": "Remove empty attrs",
+      "enabledByDefault": true,
+      "description": "Удаляет атрибуты с пустым значением, кроме некоторых атрибутов условной обработки.",
+      "recommendation": "Включайте для стандартного SVG; выключите, если пустой атрибут является важным маркером для CSS или кода."
+    },
+    {
+      "id": "removeEmptyContainers",
+      "name": "Remove empty containers",
+      "enabledByDefault": true,
+      "description": "Удаляет пустые контейнеры вроде <g> и <defs> с учётом исключений для фильтров, масок и других случаев.",
+      "recommendation": "Включайте для статического изображения; выключите для заполняемых контейнеров и шаблонов. Внешнее содержимое может добавляться в контейнер позднее. Удаление пустого контейнера меняет структуру документа."
+    },
+    {
+      "id": "mergePaths",
+      "name": "Merge paths",
+      "enabledByDefault": true,
+      "description": "Объединяет подходящие соседние <path> с совпадающими атрибутами и учитывает пересечение контуров. Использует точность чисел.",
+      "recommendation": "Включайте для уменьшения количества объектов; отключайте, если контуры должны оставаться раздельными.",
+      "warning": "Пропадает раздельное редактирование, могут измениться CSS-селекторы или анимация отдельных путей. Всегда сравнивайте сложные контуры."
+    },
+    {
+      "id": "removeUnusedNS",
+      "name": "Remove unused namespaces",
+      "enabledByDefault": true,
+      "description": "Удаляет объявления xmlns:префикс, если префикс не используется в именах элементов и атрибутов.",
+      "recommendation": "Обычно включено для чистого стандартного SVG; отключайте для файлов со специальной XML-обработкой."
+    },
+    {
+      "id": "reusePaths",
+      "name": "Replace duplicate elements with links",
+      "enabledByDefault": false,
+      "description": "Находит повторяющиеся <path> с одинаковыми d, fill и stroke, создаёт общее определение в <defs> и заменяет повторы на <use>.",
+      "recommendation": "Полезно для повторяющихся геометрических элементов; одиночные контуры не затрагиваются.",
+      "warning": "Меняет структуру: <use> не равнозначен исходному <path> при редактировании, CSS, внешних ссылках и некоторых импортерах."
+    },
+    {
+      "id": "sortAttrs",
+      "name": "Sort attrs",
+      "enabledByDefault": true,
+      "description": "Приводит порядок атрибутов к единообразному виду, чтобы одинаковые последовательности лучше сжимались в gzip.",
+      "recommendation": "Обычно оставляйте включённым; без gzip экономия может быть небольшой или отсутствовать. Порядок атрибутов XML не меняет обычную отрисовку."
+    },
+    {
+      "id": "sortDefsChildren",
+      "name": "Sort children of <defs>",
+      "enabledByDefault": true,
+      "description": "Переупорядочивает элементы в <defs> по типу и частоте для более эффективного сжатия gzip.",
+      "recommendation": "Обычно включено; выключите, если требуется сохранить исходный порядок определений."
+    },
+    {
+      "id": "removeTitle",
+      "name": "Remove <title>",
+      "enabledByDefault": false,
+      "description": "Удаляет все элементы <title>, которые могут задавать доступное имя изображения и всплывающий заголовок.",
+      "recommendation": "Оставляйте выключенным, если SVG используется в интерфейсе, на сайте или содержит значимое название.",
+      "warning": "Может ухудшить доступность для экранных дикторов и убрать подсказку браузера; видимые контуры могут не измениться."
+    },
+    {
+      "id": "removeDesc",
+      "name": "Remove <desc>",
+      "enabledByDefault": true,
+      "description": "При стандартных параметрах SVGO удаляет пустые <desc> и распознанные служебные описания редакторов, а не все пользовательские описания.",
+      "recommendation": "Если сохранение оригинальных описаний важно, отключайте. Пользовательские описания обычно сохраняются.",
+      "warning": "Даже служебный текст может быть полезен для документации или доступности; проверьте наличие значимых описаний после обработки."
+    },
+    {
+      "id": "removeDimensions",
+      "name": "Prefer viewBox to width/height",
+      "enabledByDefault": false,
+      "description": "Удаляет width и height у <svg>, если есть viewBox. При подходящих числовых размерах без viewBox создаёт его из ширины и высоты.",
+      "recommendation": "Полезно для адаптивных веб-иконок; выключайте, если важны заданные размеры файла.",
+      "warning": "Может изменить собственный размер изображения при импорте в редактор, печати или размещении в HTML. Не сочетайте без проверки с Remove viewBox."
+    },
+    {
+      "id": "removeStyleElement",
+      "name": "Remove style elements",
+      "enabledByDefault": false,
+      "description": "Удаляет целые элементы <style> с внутренним CSS. Свойства, уже записанные непосредственно в элементах, этот плагин не удаляет.",
+      "recommendation": "Включайте только если все необходимые стили уже перенесены в атрибуты или style.",
+      "warning": "Могут исчезнуть цвета, обводки, шрифты, скрытие слоёв и CSS-анимации. Проверяйте результат визуально."
+    },
+    {
+      "id": "removeScripts",
+      "name": "Remove scripts",
+      "enabledByDefault": false,
+      "description": "Удаляет <script>, известные обработчики событий и распознанные исполняемые ссылки. В SVGO 4.1.0 расширена обработка пространств имён, исполняемых URL и HTML внутри foreignObject (включая обработчики событий и srcdoc).",
+      "recommendation": "Включайте для статических изображений, не требующих JavaScript, и проверяйте визуальный результат. Для недоверенных SVG нужна отдельная полноценная защита.",
+      "warning": "Может удалять интерактивность SVG и HTML внутри foreignObject. Даже в SVGO 4.1.0 не является полноценным санитайзером и не гарантирует безопасность недоверенного SVG."
+    },
+    {
+      "id": "removeOffCanvasPaths",
+      "name": "Remove out-of-bounds paths",
+      "enabledByDefault": false,
+      "description": "Удаляет некоторые <path> полностью за рамками viewBox либо холста width/height. Элементы с transform пропускаются.",
+      "recommendation": "Включайте для готового статического изображения с фиксированным холстом.",
+      "warning": "Контур мог быть нужен для анимации, будущего расширения холста, маски, обводки или эффекта. Может измениться и видимый результат."
+    },
+    {
+      "id": "convertOneStopGradients",
+      "name": "Convert one-stop gradients to solid colours",
+      "enabledByDefault": false,
+      "description": "Заменяет подходящие линейные и радиальные градиенты с одной цветовой остановкой сплошным цветом и удаляет соответствующее определение.",
+      "recommendation": "Включайте для простых одноцветных градиентов, когда не нужно сохранить возможность их редактирования.",
+      "warning": "Особенно проверьте stop-opacity, стилизацию и ссылки на градиент: прозрачность или поведение могут измениться."
+    },
+    {
+      "id": "removeDeprecatedAttrs",
+      "name": "Remove deprecated attributes",
+      "enabledByDefault": true,
+      "description": "Удаляет некоторые атрибуты, считающиеся устаревшими в схеме SVGO, с учётом исключений и CSS-селекторов.",
+      "recommendation": "Включайте для современных браузеров; отключайте для старого ПО или специальных XML-форматов. Старые SVG-движки и редакторы могут зависеть от устаревших атрибутов."
+    },
+    {
+      "id": "removeXlink",
+      "name": "Replace xlink with native SVG",
+      "enabledByDefault": false,
+      "description": "Преобразует поддерживаемые ссылки и атрибуты xlink:* в эквиваленты SVG 2, например xlink:href → href, и удаляет ненужное пространство имён.",
+      "recommendation": "Включайте при ориентации на современные браузеры и SVG 2.",
+      "warning": "Старые браузеры, просмотрщики и редакторы могут не поддерживать обычный href в нужных SVG-элементах."
+    }
+  ],
+  "interactionVersion": "4.1.0",
+  "interactions": [
+    {
+      "id": "viewbox-dimensions",
+      "kind": "conflict",
+      "title": "Противоположные задачи",
+      "participants": [
+        "removeViewBox",
+        "removeDimensions"
+      ],
+      "explanation": "Remove viewBox удаляет подходящий viewBox, когда он совпадает с размерами; Prefer viewBox to width/height позже удаляет размеры и при необходимости заново создаёт viewBox. Например, при width=\"24\" height=\"24\" и viewBox=\"0 0 24 24\" итог содержит только viewBox. Вложенные viewBox, однако, могут быть потеряны. Это не ошибка исполнения, а противоречивые цели.",
+      "recommendation": "Для адаптивных SVG оставьте removeDimensions и отключите removeViewBox. При необходимости фиксированных размеров сохраните width/height и отключите removeDimensions.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить размеры и viewBox",
+          "detail": "Бережный вариант по умолчанию: не удалять ни width/height, ни viewBox этими двумя плагинами. Исходные размеры сохраняются, если их не меняют другие параметры.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeViewBox",
+            "removeDimensions"
+          ]
+        },
+        {
+          "id": "responsive",
+          "title": "Адаптивный SVG",
+          "detail": "Оставить removeDimensions: удалить width/height, сохранить или создать viewBox. Подходит для гибкого масштабирования.",
+          "disablePlugins": [
+            "removeViewBox"
+          ]
+        },
+        {
+          "id": "fixed",
+          "title": "Фиксированные размеры",
+          "detail": "Оставить removeViewBox: ширина и высота сохраняются, совпадающий viewBox может быть удалён. Масштабирование может измениться.",
+          "disablePlugins": [
+            "removeDimensions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inline-remove-css",
+      "kind": "risk",
+      "title": "Не все CSS-правила переносятся",
+      "participants": [
+        "inlineStyles",
+        "removeStyleElement"
+      ],
+      "explanation": "inlineStyles переносит лишь подходящие селекторы в style элементов. Например, класс с одним правилом, применённым к двум элементам, может остаться в <style>. removeStyleElement затем удаляет эти правила. Исчезнуть могут заливки, обводки, эффекты наведения и CSS-анимации.",
+      "recommendation": "Отключите removeStyleElement, если есть CSS. Не считайте inlineStyles полной заменой таблицы стилей.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить таблицы стилей",
+          "detail": "Оставить перенос подходящих правил в атрибуты style; оставшиеся CSS-правила не будут удаляться целиком.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeStyleElement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge-remove-css",
+      "kind": "overlap",
+      "title": "Объединённые стили затем удаляются",
+      "participants": [
+        "mergeStyles",
+        "removeStyleElement"
+      ],
+      "explanation": "mergeStyles объединяет блоки <style> раньше, чем removeStyleElement удаляет оставшиеся блоки. Без промежуточного переноса CSS работа объединения теряется; удаление таблиц может поменять вид SVG.",
+      "recommendation": "Если нужно сохранить стили, отключите removeStyleElement. Если CSS точно не нужен, объединять его только ради последующего удаления нет смысла.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить CSS",
+          "detail": "Оставить объединение стилей и отключить удаление блоков <style>.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeStyleElement"
+          ]
+        },
+        {
+          "id": "strip",
+          "title": "Удалять CSS намеренно",
+          "detail": "Не тратить отдельный проход на объединение, если таблицы стилей удаляются. Оформление может измениться; не выбирайте для SVG, зависящих от CSS.",
+          "disablePlugins": [
+            "mergeStyles"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "minify-remove-css",
+      "kind": "overlap",
+      "title": "Сжатый CSS затем удаляется",
+      "participants": [
+        "minifyStyles",
+        "removeStyleElement"
+      ],
+      "explanation": "minifyStyles сокращает CSS в <style> и атрибутах style. removeStyleElement позже удаляет блоки <style>, но не атрибуты style. Часть работы minifyStyles остаётся полезной, а стили из удалённых блоков могут исчезнуть.",
+      "recommendation": "Для сохранения CSS выключите removeStyleElement; minifyStyles можно оставить.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить и сжать CSS",
+          "detail": "Оставить сжатие стилей, не удалять таблицы.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeStyleElement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attrs-remove-css",
+      "kind": "risk",
+      "title": "Атрибуты не заменяют всю таблицу CSS",
+      "participants": [
+        "convertStyleToAttrs",
+        "removeStyleElement"
+      ],
+      "explanation": "convertStyleToAttrs переводит подходящие декларации атрибутов style в SVG-атрибуты, но не переносит правила <style>, например .a:hover. При последующем удалении <style> эти правила и их приоритет в каскаде теряются.",
+      "recommendation": "Оставьте removeStyleElement выключенным для SVG, зависящих от CSS; проверьте состояния наведения и анимацию.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить таблицы CSS",
+          "detail": "Оставить перевод подходящих inline-стилей в атрибуты, но не удалять блоки <style>. Приоритеты CSS всё равно стоит проверить.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeStyleElement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "defs-ids",
+      "kind": "risk",
+      "title": "Внешние ссылки на defs",
+      "participants": [
+        "cleanupIds",
+        "removeUselessDefs"
+      ],
+      "explanation": "cleanupIds убирает ID, которые движок считает неиспользуемыми внутри файла; removeUselessDefs затем удаляет лишённые ID определения. Например, путь в defs с id=\"external\", используемый только из другого SVG, исчезает целиком. Внутренние ссылки, распознанные движком, обычно сохраняются.",
+      "recommendation": "Для самостоятельных статичных иконок сочетание обычно полезно. Для спрайтов, внешних ссылок, CSS/JS других документов отключите cleanupIds и проверьте removeUselessDefs.",
+      "resolutions": [
+        {
+          "id": "external",
+          "title": "Сохранить ID и определения",
+          "detail": "Для спрайтов, внешних ссылок и интеграций: отключить обе операции. Больше разметки, меньше риска потерять внешний ресурс.",
+          "disablePlugins": [
+            "cleanupIds",
+            "removeUselessDefs"
+          ]
+        },
+        {
+          "id": "preserve-defs",
+          "title": "Сохранить определения, разрешить очистку ID",
+          "detail": "Отключить только removeUselessDefs. Определения не удаляются этим плагином, но их ID всё ещё могут измениться или исчезнуть; не подходит для внешних ссылок.",
+          "disablePlugins": [
+            "removeUselessDefs"
+          ]
+        },
+        {
+          "id": "preserve-id",
+          "title": "Сохранить ID, чистить defs",
+          "detail": "Отключить cleanupIds. Определения без ID всё ещё могут удаляться. Подходит, когда имена ID важны, а безымянные определения не нужны.",
+          "disablePlugins": [
+            "cleanupIds"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "round-hidden",
+      "kind": "risk",
+      "title": "Округление до нуля и удаление фигур",
+      "participants": [
+        "cleanupNumericValues",
+        "removeHiddenElems",
+        "@floatPrecision"
+      ],
+      "explanation": "Первый плагин округляет числа, второй удаляет невидимые элементы. При точности 2 ширина .004 или opacity .004 округляется до 0, после чего элемент может исчезнуть из разметки. Даже отключение удаления не возвращает округлённое число.",
+      "recommendation": "При мелких деталях повышайте точность чисел (например, до 5–8) или отключайте округление. Порог 0–2 — ориентир повышенного риска, не гарантия безопасности выше него.",
+      "maxFloatPrecision": 2,
+      "resolutions": [
+        {
+          "id": "precision",
+          "title": "Повысить точность чисел до 5",
+          "detail": "Оставить оба плагина, округлять менее агрессивно. Может увеличить размер, но уменьшает риск округления мелких деталей до нуля.",
+          "recommended": true,
+          "minimumFloatPrecision": 5
+        },
+        {
+          "id": "no-round",
+          "title": "Не округлять числа этим плагином",
+          "detail": "Сохранять исходные мелкие значения; удалить невидимые элементы по-прежнему можно. Другие плагины могут округлять числа.",
+          "disablePlugins": [
+            "cleanupNumericValues"
+          ]
+        },
+        {
+          "id": "no-remove",
+          "title": "Не удалять невидимые элементы",
+          "detail": "Оставить округление. Малые размеры/opacity всё ещё могут стать нулевыми, но этот плагин не удалит элемент целиком.",
+          "disablePlugins": [
+            "removeHiddenElems"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "round-stroke",
+      "kind": "risk",
+      "title": "Округление и очистка обводки",
+      "participants": [
+        "cleanupNumericValues",
+        "removeUselessStrokeAndFill",
+        "@floatPrecision"
+      ],
+      "explanation": "При низкой точности stroke-width может округлиться до 0. Например, .004 при точности 2 превращается в 0, а следующий плагин удаляет ставшие лишними атрибуты обводки. Тонкая линия может исчезнуть.",
+      "recommendation": "Для тонких обводок повышайте точность или отключайте округление; проверьте масштабированный SVG. Порог 0–2 — ориентир.",
+      "maxFloatPrecision": 2,
+      "resolutions": [
+        {
+          "id": "precision",
+          "title": "Повысить точность чисел до 5",
+          "detail": "Снизить риск округления тонкого stroke-width до 0. Оба плагина остаются включёнными.",
+          "recommended": true,
+          "minimumFloatPrecision": 5
+        },
+        {
+          "id": "no-round",
+          "title": "Отключить округление этим плагином",
+          "detail": "Сохранить мелкие значения обводок от очистки чисел; другие плагины ещё могут округлять.",
+          "disablePlugins": [
+            "cleanupNumericValues"
+          ]
+        },
+        {
+          "id": "no-cleanup",
+          "title": "Не удалять атрибуты обводки",
+          "detail": "Оставить округление, но отключить очистку обводок и заливок. Это не восстанавливает округлённую ширину.",
+          "disablePlugins": [
+            "removeUselessStrokeAndFill"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "list-zero",
+      "kind": "risk",
+      "title": "Нулевая точность списков чисел",
+      "participants": [
+        "cleanupNumericValues",
+        "cleanupListOfValues",
+        "@floatPrecision"
+      ],
+      "explanation": "В приложении при точности 0 cleanupNumericValues специально использует один знак после запятой, но cleanupListOfValues использует реальный ноль. Например, viewBox=\"0 0 .4 .4\" после двух плагинов становится \"0 0 0 0\" и может перестать отображаться. Сам cleanupListOfValues тоже способен дать этот результат.",
+      "recommendation": "Не используйте нулевую точность со списками чисел для мелких viewBox и геометрии; увеличьте точность или отключите cleanupListOfValues.",
+      "maxFloatPrecision": 0,
+      "resolutions": [
+        {
+          "id": "precision",
+          "title": "Вернуть точность чисел 3",
+          "detail": "Использовать не менее стандартной точности 3 вместо нулевой, сохранив оба плагина. Проверьте очень мелкие viewBox.",
+          "recommended": true,
+          "minimumFloatPrecision": 3
+        },
+        {
+          "id": "no-list",
+          "title": "Отключить округление списков",
+          "detail": "Не округлять списки этим плагином до целых. Очистка отдельных чисел остаётся.",
+          "disablePlugins": [
+            "cleanupListOfValues"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ids-scripts",
+      "kind": "risk",
+      "title": "Очистка ID после удаления скриптов",
+      "participants": [
+        "cleanupIds",
+        "removeScripts",
+        "@multipass"
+      ],
+      "explanation": "При наличии скрипта cleanupIds обычно воздерживается от очистки ID. removeScripts работает позже. На следующем проходе, если движок его выполняет, скрипта уже нет и ранее сохранённые ID могут исчезнуть; внешние ссылки перестанут работать.",
+      "recommendation": "Если ID нужны внешней системе, отключите cleanupIds. Для интерактивного SVG также сохраните скрипты. Выключение multipass снижает именно риск второго прохода.",
+      "resolutions": [
+        {
+          "id": "external",
+          "title": "Сохранить ID",
+          "detail": "Отключить cleanupIds; скрипты по-прежнему удаляются намеренно.",
+          "disablePlugins": [
+            "cleanupIds"
+          ]
+        },
+        {
+          "id": "interactive",
+          "title": "Сохранить скрипты и ID",
+          "detail": "Для интерактивного SVG отключить удаление скриптов и очистку ID. Не использовать как способ обезопасить незнакомый SVG.",
+          "disablePlugins": [
+            "removeScripts",
+            "cleanupIds"
+          ]
+        },
+        {
+          "id": "single",
+          "title": "Один проход",
+          "detail": "Оставить удаление скриптов и очистку ID, выключить повторные проходы. Снижает именно риск очистки на следующем проходе, не гарантирует сохранность ID.",
+          "disableMultipass": true
+        }
+      ]
+    },
+    {
+      "id": "ids-css",
+      "kind": "risk",
+      "title": "Очистка ID после удаления CSS",
+      "participants": [
+        "cleanupIds",
+        "removeStyleElement",
+        "@multipass"
+      ],
+      "explanation": "Наличие подходящих блоков <style> может блокировать cleanupIds. Если они затем удалены, следующий проход способен очистить ранее сохранённые ID, в том числе нужные внешним CSS/JS.",
+      "recommendation": "Если внешним документам нужны ID, отключите cleanupIds. Для сохранения оформления отключите removeStyleElement.",
+      "resolutions": [
+        {
+          "id": "preserve-css",
+          "title": "Сохранить оформление",
+          "detail": "Отключить удаление таблиц стилей. Очистка ID остаётся включённой.",
+          "disablePlugins": [
+            "removeStyleElement"
+          ]
+        },
+        {
+          "id": "preserve-both",
+          "title": "Сохранить оформление и ID",
+          "detail": "Для внешних CSS/JS выключить удаление стилей и очистку ID.",
+          "disablePlugins": [
+            "removeStyleElement",
+            "cleanupIds"
+          ]
+        },
+        {
+          "id": "external",
+          "title": "Сохранить ID при удалении CSS",
+          "detail": "Отключить очистку ID, но продолжить удалять стили намеренно. Внешний вид может измениться.",
+          "disablePlugins": [
+            "cleanupIds"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "raster-xlink",
+      "kind": "overlap",
+      "title": "Растры с разными видами ссылок",
+      "participants": [
+        "removeRasterImages",
+        "removeXlink"
+      ],
+      "explanation": "В SVGO 4.1.0 removeRasterImages распознаёт растровые ссылки xlink:href, но не обычный href в проверенном примере. Он запускается до removeXlink. Сочетание не гарантирует удаление всех растров: обычный href может остаться.",
+      "recommendation": "Не полагайтесь на этот набор для полного удаления растров. Проверьте оставшиеся <image> и содержимое href.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить растровые изображения",
+          "detail": "Отключить удаление растров, оставив переход на href. Другие плагины могут удалять ненужные элементы.",
+          "disablePlugins": [
+            "removeRasterImages"
+          ]
+        },
+        {
+          "id": "legacy",
+          "title": "Оставить xlink:href",
+          "detail": "Не модернизировать ссылки, продолжить удаление распознаваемых растров. Это не гарантирует удаление растров с обычным href.",
+          "disablePlugins": [
+            "removeXlink"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shape-offcanvas",
+      "kind": "risk",
+      "title": "Удаление фигур после перевода в пути",
+      "participants": [
+        "convertShapeToPath",
+        "removeOffCanvasPaths"
+      ],
+      "explanation": "convertShapeToPath превращает, например, прямоугольник в path. Если он за видимой областью, removeOffCanvasPaths может теперь удалять его, хотя исходный rect этот плагин не трогал. Скрытые за границей части могут понадобиться для анимации или другого кадрирования.",
+      "recommendation": "При подготовке редактируемых, анимированных или переиспользуемых иллюстраций отключите removeOffCanvasPaths.",
+      "resolutions": [
+        {
+          "id": "preserve",
+          "title": "Сохранить фигуры за границами",
+          "detail": "Оставить преобразование фигур в пути, отключить удаление путей за границами. Применяется ко всем путям.",
+          "recommended": true,
+          "disablePlugins": [
+            "removeOffCanvasPaths"
+          ]
+        },
+        {
+          "id": "shape",
+          "title": "Сохранить типы исходных фигур",
+          "detail": "Отключить преобразование фигур в пути; уже существующие path по-прежнему могут удаляться за границами.",
+          "disablePlugins": [
+            "convertShapeToPath"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "group-directions",
+      "kind": "dependency",
+      "title": "Перенос атрибутов в обе стороны",
+      "participants": [
+        "moveElemsAttrsToGroup",
+        "moveGroupAttrsToElems"
+      ],
+      "explanation": "Это не взаимоисключающие операции. Первый плагин поднимает общие наследуемые атрибуты (например, fill) в группу, второй может переносить transform из группы в подходящие дочерние элементы. Оба действия могут быть применены за один проход.",
+      "recommendation": "Для обычных статических SVG можно оставить оба; для сохранения структуры групп и внешних CSS/JS-селекторов проверяйте результат.",
+      "resolutions": [
+        {
+          "id": "no-up",
+          "title": "Не поднимать общие атрибуты",
+          "detail": "Оставить перенос transform к элементам, выключить перенос общих атрибутов в группу.",
+          "disablePlugins": [
+            "moveElemsAttrsToGroup"
+          ]
+        },
+        {
+          "id": "no-down",
+          "title": "Не переносить transform к элементам",
+          "detail": "Оставить перенос общих атрибутов в группу.",
+          "disablePlugins": [
+            "moveGroupAttrsToElems"
+          ]
+        },
+        {
+          "id": "both",
+          "title": "Не переносить атрибуты между группами",
+          "detail": "Отключить обе операции. Другие плагины могут менять группы.",
+          "disablePlugins": [
+            "moveElemsAttrsToGroup",
+            "moveGroupAttrsToElems"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shape-path",
+      "kind": "dependency",
+      "title": "Фигуры становятся оптимизируемыми путями",
+      "participants": [
+        "convertShapeToPath",
+        "convertPathData"
+      ],
+      "explanation": "Сначала подходящие фигуры переводятся в path, затем оптимизируется d. Поэтому convertPathData начинает затрагивать и преобразованные фигуры. При низкой точности координаты также могут округляться.",
+      "recommendation": "Обычная последовательность. Для сохранения rect/line/polygon как отдельных типов отключите convertShapeToPath; для точности повышайте число знаков.",
+      "resolutions": [
+        {
+          "id": "shape",
+          "title": "Оставить фигуры фигурами",
+          "detail": "Не переводить rect/line/polygon в path этим плагином; существующие пути оптимизируются.",
+          "disablePlugins": [
+            "convertShapeToPath"
+          ]
+        },
+        {
+          "id": "path",
+          "title": "Не оптимизировать координаты путей",
+          "detail": "Оставить перевод фигур в path, отключить convertPathData.",
+          "disablePlugins": [
+            "convertPathData"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "group-transform-path",
+      "kind": "dependency",
+      "title": "Трансформации переносятся в координаты",
+      "participants": [
+        "moveGroupAttrsToElems",
+        "convertPathData"
+      ],
+      "explanation": "Первый плагин перемещает подходящий transform группы к дочерним элементам. Затем convertPathData может встроить эти трансформации в координаты d. Например, translate(2 2) становится смещением начальной точки пути. Это не конфликт, но исходное преобразование может исчезнуть.",
+      "recommendation": "Для редактирования и анимации отдельных transform сохраните нужную структуру, отключив перенос или оптимизацию путей.",
+      "resolutions": [
+        {
+          "id": "group",
+          "title": "Сохранить transform в группе",
+          "detail": "Отключить перенос transform к элементам. Пути оптимизируются отдельно.",
+          "disablePlugins": [
+            "moveGroupAttrsToElems"
+          ]
+        },
+        {
+          "id": "path",
+          "title": "Не встраивать transform этим плагином",
+          "detail": "Отключить convertPathData, но оставить перенос transform из группы к элементам.",
+          "disablePlugins": [
+            "convertPathData"
+          ]
+        },
+        {
+          "id": "both",
+          "title": "Сохранить структуру преобразований",
+          "detail": "Отключить обе связанные операции. Другие плагины всё ещё могут менять transform.",
+          "disablePlugins": [
+            "moveGroupAttrsToElems",
+            "convertPathData"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reuse-xlink",
+      "kind": "dependency",
+      "title": "Ссылки на общие пути переводятся в href",
+      "participants": [
+        "reusePaths",
+        "removeXlink"
+      ],
+      "explanation": "reusePaths создаёт общие определения и элементы use с xlink:href. removeXlink, работающий позже, заменяет подходящие ссылки на href и очищает ненужное пространство имён. В проверенном примере общий путь остаётся доступен.",
+      "recommendation": "Для современных SVG это совместимая цепочка. Если целевая программа требует старый xlink:href, отключите removeXlink.",
+      "resolutions": [
+        {
+          "id": "legacy",
+          "title": "Сохранить старые ссылки xlink",
+          "detail": "Оставить повторное использование путей; отключить переход на href.",
+          "disablePlugins": [
+            "removeXlink"
+          ]
+        },
+        {
+          "id": "paths",
+          "title": "Не заменять пути на use",
+          "detail": "Отключить reusePaths, оставить модернизацию имеющихся xlink-ссылок.",
+          "disablePlugins": [
+            "reusePaths"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reuse-ids",
+      "kind": "dependency",
+      "title": "Новые ID очищаются на следующих проходах",
+      "participants": [
+        "cleanupIds",
+        "reusePaths",
+        "@multipass"
+      ],
+      "explanation": "reusePaths создаёт ID общих путей после cleanupIds. На последующем проходе cleanupIds может сократить новые ID, обновив распознанные ссылки use. Например, reuse-0 заменяется на a.",
+      "recommendation": "Допустимая оптимизация для самостоятельных SVG. Не используйте созданные движком ID как стабильные внешние идентификаторы.",
+      "resolutions": [
+        {
+          "id": "ids",
+          "title": "Сохранить исходные ID от очистки",
+          "detail": "Отключить cleanupIds. reusePaths всё равно может создавать новые ID; не считайте их стабильными.",
+          "disablePlugins": [
+            "cleanupIds"
+          ]
+        },
+        {
+          "id": "paths",
+          "title": "Не создавать общие пути",
+          "detail": "Отключить reusePaths, оставить очистку ID и многопроходную оптимизацию.",
+          "disablePlugins": [
+            "reusePaths"
+          ]
+        },
+        {
+          "id": "single",
+          "title": "Один проход",
+          "detail": "Отключить повторные проходы; ранее созданные ID не обрабатываются на следующем проходе.",
+          "disableMultipass": true
+        }
+      ]
+    },
+    {
+      "id": "transform-mixed",
+      "kind": "risk",
+      "title": "Разная точность путей и оставшихся transform",
+      "participants": [
+        "convertPathData",
+        "convertTransform",
+        "@transformPrecision"
+      ],
+      "explanation": "convertPathData может встроить transform в координаты пути до того, как convertTransform округлит оставшиеся преобразования. При точности чисел 3 и трансформаций 2 масштаб .004 у пути может стать координатами .096, а такой же масштаб группы — scale(0). В результате одинаково масштабированные части могут выглядеть по-разному; convertTransform сам по себе также способен округлить масштаб до нуля.",
+      "recommendation": "Повышайте точность трансформаций (5–8) для мелких масштабов; сравните с оригиналом и при необходимости отключите преобразование transform. Порог 0–2 — ориентир.",
+      "maxTransformPrecision": 2,
+      "resolutions": [
+        {
+          "id": "precision",
+          "title": "Повысить точность transform до 5",
+          "detail": "Возвратить не менее стандартной точности коэффициентов трансформаций; оба плагина остаются включёнными. Проверьте также точность координат.",
+          "recommended": true,
+          "minimumTransformPrecision": 5
+        },
+        {
+          "id": "transform",
+          "title": "Не округлять transform этим плагином",
+          "detail": "Отключить convertTransform. Оптимизатор путей всё ещё может встраивать transform в d.",
+          "disablePlugins": [
+            "convertTransform"
+          ]
+        },
+        {
+          "id": "path",
+          "title": "Не встраивать transform в пути",
+          "detail": "Отключить convertPathData. При низкой точности convertTransform всё ещё может округлять коэффициенты до нуля.",
+          "disablePlugins": [
+            "convertPathData"
+          ]
+        }
+      ]
+    }
+  ],
+  "compatibilityProbes": [
+    {
+      "ruleID": "viewbox-dimensions",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [
+        "removeViewBox",
+        "removeDimensions"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "viewbox-dimensions",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [
+        "removeViewBox"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "viewbox-dimensions",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [
+        "removeDimensions"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "viewbox-dimensions",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "viewbox-dimensions",
+      "resolutionID": "responsive",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [
+        "removeDimensions"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "viewbox-dimensions",
+      "resolutionID": "fixed",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24z\"/></svg>",
+      "plugins": [
+        "removeViewBox"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><path d=\"M0 0h24v24z\"/></svg>"
+    },
+    {
+      "ruleID": "inline-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>",
+      "plugins": [
+        "inlineStyles",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "inline-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>",
+      "plugins": [
+        "inlineStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "inline-remove-css",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>",
+      "plugins": [
+        "inlineStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\"/><path class=\"a\" d=\"M4 4h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "attrs-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path class=\"a\" style=\"stroke:blue\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "convertStyleToAttrs",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" d=\"M1 1h2v2z\" stroke=\"blue\"/></svg>"
+    },
+    {
+      "ruleID": "attrs-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path class=\"a\" style=\"stroke:blue\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "convertStyleToAttrs"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\" stroke=\"blue\"/></svg>"
+    },
+    {
+      "ruleID": "attrs-remove-css",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path class=\"a\" style=\"stroke:blue\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "convertStyleToAttrs"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path class=\"a\" d=\"M1 1h2v2z\" stroke=\"blue\"/></svg>"
+    },
+    {
+      "ruleID": "merge-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><style>.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "mergeStyles",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "merge-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><style>.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "mergeStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "merge-remove-css",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><style>.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "mergeStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "merge-remove-css",
+      "resolutionID": "strip",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><style>.b{fill:blue}</style><path class=\"a\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "minify-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a { fill: red; }</style><path class=\"a\" style=\"stroke: blue; stroke-width: 1;\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "minifyStyles",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" style=\"stroke:#00f;stroke-width:1\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "minify-remove-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a { fill: red; }</style><path class=\"a\" style=\"stroke: blue; stroke-width: 1;\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "minifyStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" style=\"stroke:#00f;stroke-width:1\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "minify-remove-css",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a { fill: red; }</style><path class=\"a\" style=\"stroke: blue; stroke-width: 1;\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "minifyStyles"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a{fill:red}</style><path class=\"a\" style=\"stroke:#00f;stroke-width:1\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeUselessDefs"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [
+        "removeUselessDefs"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "resolutionID": "external",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "resolutionID": "preserve-defs",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "defs-ids",
+      "resolutionID": "preserve-id",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>",
+      "plugins": [
+        "removeUselessDefs"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path id=\"external\" d=\"M0 0h2v2z\"/></defs><path d=\"M2 2h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"/>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"0\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "precision",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "no-round",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "no-remove",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\".004\" height=\"3\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"0\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"/>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\"0\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "precision",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "no-round",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "removeHiddenElems"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-hidden",
+      "resolutionID": "no-remove",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\".004\" d=\"M1 1h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path opacity=\"0\" d=\"M1 1h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeUselessStrokeAndFill"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\"0\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "removeUselessStrokeAndFill"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeUselessStrokeAndFill"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "resolutionID": "precision",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "removeUselessStrokeAndFill"
+      ],
+      "floatPrecision": 5,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "resolutionID": "no-round",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "removeUselessStrokeAndFill"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "round-stroke",
+      "resolutionID": "no-cleanup",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\".004\" fill=\"none\" d=\"M0 0h24\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 2,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path stroke=\"red\" stroke-width=\"0\" fill=\"none\" d=\"M0 0h24\"/></svg>"
+    },
+    {
+      "ruleID": "list-zero",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "cleanupListOfValues"
+      ],
+      "floatPrecision": 0,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 0\"><rect width=\".4\" height=\".4\"/></svg>"
+    },
+    {
+      "ruleID": "list-zero",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 0,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0.4 0.4\"><rect width=\".4\" height=\".4\"/></svg>"
+    },
+    {
+      "ruleID": "list-zero",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "cleanupListOfValues"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>"
+    },
+    {
+      "ruleID": "list-zero",
+      "resolutionID": "precision",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues",
+        "cleanupListOfValues"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>"
+    },
+    {
+      "ruleID": "list-zero",
+      "resolutionID": "no-list",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 .4 .4\"><rect width=\".4\" height=\".4\"/></svg>",
+      "plugins": [
+        "cleanupNumericValues"
+      ],
+      "floatPrecision": 0,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0.4 0.4\"><rect width=\".4\" height=\".4\"/></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeScripts"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "removeScripts"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeScripts"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "resolutionID": "external",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "removeScripts"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "resolutionID": "interactive",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>"
+    },
+    {
+      "ruleID": "ids-scripts",
+      "resolutionID": "single",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/><script>console.log(1)</script></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeScripts"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "resolutionID": "preserve-css",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "resolutionID": "preserve-both",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "ids-css",
+      "resolutionID": "external",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><style>.a:hover{fill:red}</style><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>",
+      "plugins": [
+        "removeStyleElement"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path id=\"external\" class=\"a\" d=\"M0 0h2v2z\"/></svg>"
+    },
+    {
+      "ruleID": "raster-xlink",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image xlink:href=\"data:image/png;base64,abc\"/></svg>",
+      "plugins": [
+        "removeRasterImages",
+        "removeXlink"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/></svg>"
+    },
+    {
+      "ruleID": "raster-xlink",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image xlink:href=\"data:image/png;base64,abc\"/></svg>",
+      "plugins": [
+        "removeXlink"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image href=\"data:image/png;base64,abc\"/></svg>"
+    },
+    {
+      "ruleID": "raster-xlink",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image xlink:href=\"data:image/png;base64,abc\"/></svg>",
+      "plugins": [
+        "removeXlink"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image href=\"data:image/png;base64,abc\"/></svg>"
+    },
+    {
+      "ruleID": "raster-xlink",
+      "resolutionID": "legacy",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/><image xlink:href=\"data:image/png;base64,abc\"/></svg>",
+      "plugins": [
+        "removeRasterImages"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"24\" height=\"24\"><image href=\"data:image/png;base64,abc\"/></svg>"
+    },
+    {
+      "ruleID": "shape-offcanvas",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>",
+      "plugins": [
+        "convertShapeToPath",
+        "removeOffCanvasPaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"/>"
+    },
+    {
+      "ruleID": "shape-offcanvas",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>",
+      "plugins": [
+        "removeOffCanvasPaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "shape-offcanvas",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>",
+      "plugins": [
+        "convertShapeToPath"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M30 30H33V33H30z\"/></svg>"
+    },
+    {
+      "ruleID": "shape-offcanvas",
+      "resolutionID": "preserve",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>",
+      "plugins": [
+        "convertShapeToPath"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M30 30H33V33H30z\"/></svg>"
+    },
+    {
+      "ruleID": "shape-offcanvas",
+      "resolutionID": "shape",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>",
+      "plugins": [
+        "removeOffCanvasPaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect x=\"30\" y=\"30\" width=\"3\" height=\"3\"/></svg>"
+    },
+    {
+      "ruleID": "group-directions",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "moveElemsAttrsToGroup",
+        "moveGroupAttrsToElems"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g fill=\"red\"><path d=\"M0 0h2v2z\" transform=\"translate(2 2)\"/><path d=\"M3 3h2v2z\" transform=\"translate(2 2)\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-directions",
+      "resolutionID": "no-up",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "moveGroupAttrsToElems"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g><path fill=\"red\" d=\"M0 0h2v2z\" transform=\"translate(2 2)\"/><path fill=\"red\" d=\"M3 3h2v2z\" transform=\"translate(2 2)\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-directions",
+      "resolutionID": "no-down",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "moveElemsAttrsToGroup"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\" fill=\"red\"><path d=\"M0 0h2v2z\"/><path d=\"M3 3h2v2z\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-directions",
+      "resolutionID": "both",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>"
+    },
+    {
+      "ruleID": "shape-path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>",
+      "plugins": [
+        "convertShapeToPath",
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h3v2H0z\"/></svg>"
+    },
+    {
+      "ruleID": "shape-path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>",
+      "plugins": [
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>"
+    },
+    {
+      "ruleID": "shape-path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>",
+      "plugins": [
+        "convertShapeToPath"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0H3V2H0z\"/></svg>"
+    },
+    {
+      "ruleID": "shape-path",
+      "resolutionID": "shape",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>",
+      "plugins": [
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>"
+    },
+    {
+      "ruleID": "shape-path",
+      "resolutionID": "path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><rect width=\"3\" height=\"2\"/></svg>",
+      "plugins": [
+        "convertShapeToPath"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0H3V2H0z\"/></svg>"
+    },
+    {
+      "ruleID": "group-transform-path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "moveGroupAttrsToElems",
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g><path fill=\"red\" d=\"M2 2h2v2z\"/><path fill=\"red\" d=\"M5 5h2v2z\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-transform-path",
+      "resolutionID": "group",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-transform-path",
+      "resolutionID": "path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [
+        "moveGroupAttrsToElems"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g><path fill=\"red\" d=\"M0 0h2v2z\" transform=\"translate(2 2)\"/><path fill=\"red\" d=\"M3 3h2v2z\" transform=\"translate(2 2)\"/></g></svg>"
+    },
+    {
+      "ruleID": "group-transform-path",
+      "resolutionID": "both",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>",
+      "plugins": [],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g transform=\"translate(2 2)\"><path fill=\"red\" d=\"M0 0h2v2z\"/><path fill=\"red\" d=\"M3 3h2v2z\"/></g></svg>"
+    },
+    {
+      "ruleID": "reuse-xlink",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "reusePaths",
+        "removeXlink"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use href=\"#reuse-0\"/><use transform=\"translate(6 6)\" href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-xlink",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-xlink",
+      "resolutionID": "legacy",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-xlink",
+      "resolutionID": "paths",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "removeXlink"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"a\"/></defs><use xlink:href=\"#a\"/><use transform=\"translate(6 6)\" xlink:href=\"#a\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "resolutionID": "ids",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "resolutionID": "paths",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "cleanupIds"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": true,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>"
+    },
+    {
+      "ruleID": "reuse-ids",
+      "resolutionID": "single",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 1h2v2z\"/><path d=\"M1 1h2v2z\" transform=\"translate(6 6)\"/></svg>",
+      "plugins": [
+        "cleanupIds",
+        "reusePaths"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path d=\"M1 1h2v2z\" id=\"reuse-0\"/></defs><use xlink:href=\"#reuse-0\"/><use transform=\"translate(6 6)\" xlink:href=\"#reuse-0\"/></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertPathData",
+        "convertTransform"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 2,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h.096v.096z\"/><g transform=\"scale(0)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 2,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h.096v.096z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertPathData",
+        "convertTransform"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h.096v.096z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "resolutionID": "precision",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertPathData",
+        "convertTransform"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 5,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h.096v.096z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "resolutionID": "transform",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertPathData"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 2,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h.096v.096z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    },
+    {
+      "ruleID": "transform-mixed",
+      "resolutionID": "path",
+      "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(.004)\" d=\"M0 0h24v24z\"/><g transform=\"scale(.004)\"><path d=\"M0 0h24v24z\"/></g></svg>",
+      "plugins": [
+        "convertTransform"
+      ],
+      "floatPrecision": 3,
+      "transformPrecision": 2,
+      "multipass": false,
+      "pretty": false,
+      "expected": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path transform=\"scale(0)\" d=\"M0 0h24v24z\"/><g transform=\"scale(0)\"><path d=\"M0 0h24v24z\"/></g></svg>"
+    }
+  ]
+}

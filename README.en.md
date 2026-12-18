@@ -1,0 +1,28 @@
+# svgoshnik
+
+**0.9.0 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+
+A native macOS batch SVG optimizer and local icon library for designers and developers.
+
+- Batch optimization, before/after preview, raw and gzip size comparison.
+- Nested collections, colored tags and filters; custom optimization profiles.
+- Documented optimization settings and conflict-resolution guidance.
+- Light/dark appearance and full-screen preview.
+- Optional Noun Project search with your own API credentials and applicable licensing terms.
+- In-app SVGO update checking and history.
+
+## Build locally
+
+Install and open the full Xcode app, select its Command Line Tools in **Xcode → Settings → Locations**, download/extract the source ZIP, and open Terminal in the extracted folder containing `SVGoshnik.xcodeproj`. Run:
+
+```bash
+bash Build.command
+```
+
+The app is locally built, ad-hoc signed, verified and opened from `build/svgoshnik.app`. No paid Apple Developer account, Homebrew, Node.js or npm are required for ordinary local builds. macOS 14 or newer is required; choose a current Xcode release compatible with your Mac. [Detailed guide in Russian](INSTALL.ru.md).
+
+## Beta and independence
+
+svgoshnik is an independent open-source beta project, not an official SVGO or SVGOMG app, and is not affiliated with their maintainers, Noun Project or Apple. It includes the open-source SVGO and pako engines with their original notices. Keep source SVGs and inspect optimization results. Noun Project is an optional third-party service with its own API terms and icon licenses.
+
+Original project code and documentation: [MIT](LICENSE). Third-party licenses: [notices](SVGoshnik/Resources/Licenses/). [Changelog](CHANGELOG.md) · [Project website](https://goyongsu.github.io/svgoshnik/) · [Issues](https://github.com/goyongsu/svgoshnik/issues).
