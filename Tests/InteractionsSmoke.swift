@@ -22,6 +22,33 @@ struct InteractionsSmoke {
         clicks.reset()
         precondition(!record(a, 3.2, origin))
         print("PASS: immediate click, double click, modifier/position/time disambiguation")
+        // The same pagination model drives grid, list, keyboard selection and reveals.
+        precondition(GalleryPagination.defaultSize == 25)
+        precondition(GalleryPagination.sizes == [15, 25, 50, 100, 150])
+        precondition(GalleryPagination.normalizedSize(0) == 25)
+        precondition(GalleryPagination.normalizedSize(200) == 25)
+        let empty = GalleryPagination(total: 0, size: 25, page: 10)
+        precondition(empty.page == 0 && empty.pageCount == 1 && empty.range.isEmpty)
+        let ids = Array(0..<29)
+        let first = GalleryPagination(total: ids.count, size: 25, page: 0)
+        let last = GalleryPagination(total: ids.count, size: 25, page: 1)
+        precondition(first.range == 0..<25 && last.range == 25..<29)
+        precondition(Set(ids[first.range]).isDisjoint(with: Set(ids[last.range])))
+        precondition(last.page(containing: 28) == 1)
+        precondition(GalleryPagination(total: 25, size: 25, page: 1).page == 0)
+        precondition(GalleryPagination(total: 29, size: 15, page: -1).range == 0..<15)
+        for size in GalleryPagination.sizes {
+            for total in [1, 15, 25, 29, 50, 100, 150, 151, 1001] {
+                let initial = GalleryPagination(total: total, size: size, page: 0)
+                let allIndices = (0..<initial.pageCount).flatMap {
+                    Array(GalleryPagination(total: total, size: size, page: $0).range)
+                }
+                precondition(allIndices == Array(0..<total))
+                let final = GalleryPagination(total: total, size: size, page: Int.max)
+                precondition(final.range.upperBound == total && final.range.count > 0 && final.range.count <= size)
+            }
+        }
+        print("PASS: page sizes, partial last page, zero results, deletion clamp, disjoint page selection and reveal index")
         let data = try Data(contentsOf: URL(fileURLWithPath: "SVGoshnik/Resources/plugins.json"))
         let catalog = try JSONDecoder().decode(PluginCatalog.Catalog.self, from: data)
         let rules = catalog.interactions ?? []

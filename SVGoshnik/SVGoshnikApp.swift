@@ -52,7 +52,9 @@ struct SVGoshnikApp: App {
                 Button("Настройки по умолчанию") { workspace.settings = OptimizationSettings() }
             }
             CommandMenu("Файлы") {
-                Button("Выбрать все видимые") { workspace.selectAll() }.keyboardShortcut("a", modifiers: [.command, .shift])
+                Button("Выбрать всё на странице (⌘A)") { workspace.selectAll() }
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+                    .disabled(workspace.scope == .nounSearch || workspace.pageItems.isEmpty)
                 Button("Подробный просмотр") {
                     if let item = workspace.selection.first { workspace.openDetail(item.id) }
                 }.keyboardShortcut("y", modifiers: [.command]).disabled(workspace.selection.isEmpty)

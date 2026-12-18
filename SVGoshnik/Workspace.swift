@@ -15,33 +15,45 @@ struct TagWorkRequest: Identifiable {
 
 @MainActor
 final class Workspace: ObservableObject {
-    @Published var items: [SVGItem] = [] { didSet { invalidateGallery() } }
+    @Published var items: [SVGItem] = [] { didSet { invalidateGallery(); reconcilePageSelection() } }
     @Published var selected = Set<UUID>()
     @Published var scope: SidebarSelection = .filter(.all) {
         didSet {
             if scope != oldValue {
                 invalidateGallery()
-                selected.removeAll()
-                anchor = nil
-                detailID = nil
+                resetGalleryPage()
             }
         }
     }
-    @Published private(set) var collections = CollectionTree() { didSet { invalidateGallery() } }
+    @Published private(set) var collections = CollectionTree() { didSet { invalidateGallery(); reconcilePageSelection() } }
     @Published var collapsedCollections: Set<UUID> = []
-    @Published private(set) var tags = TagTree() { didSet { invalidateGallery() } }
-    @Published private(set) var activeTagIDs: Set<UUID> = [] { didSet { invalidateGallery() } }
+    @Published private(set) var tags = TagTree() { didSet { invalidateGallery(); reconcilePageSelection() } }
+    @Published private(set) var activeTagIDs: Set<UUID> = [] {
+        didSet { if activeTagIDs != oldValue { invalidateGallery(); resetGalleryPage() } }
+    }
     @Published var collapsedTags: Set<UUID> = []
     @Published var tagRequest: TagWorkRequest?
     private let libraryURL = LocalLibraryStore.defaultURL
     private var storageBlocked = false
     static let dragType = "app.svgoshnik.svg-selection"
 
+    @Published private(set) var galleryPage = 0
+    @Published private(set) var galleryPageSize = GalleryPagination.normalizedSize(
+        UserDefaults.standard.object(forKey: "gallery.pageSize") as? Int ?? GalleryPagination.defaultSize)
     @Published var search = "" {
-        didSet { if search != oldValue { invalidateGallery(); trimSelection() } }
+        didSet { if search != oldValue { invalidateGallery(); resetGalleryPage() } }
     }
-    @Published var sort: SortMode = .imported { didSet { invalidateGallery() } }
-    @Published var sortGzip = true { didSet { if sortGzip != oldValue { invalidateGallery() } } }
+    @Published var sort: SortMode = .imported {
+        didSet { if sort != oldValue { invalidateGallery(); resetGalleryPage() } }
+    }
+    @Published var sortGzip = true {
+        didSet {
+            if sortGzip != oldValue {
+                invalidateGallery()
+                if sort == .savings { resetGalleryPage() }
+            }
+        }
+    }
     @Published var settings = OptimizationSettings.saved() {
         didSet { if settings != oldValue { settings.save(); restart(delay: true) } }
     }
@@ -241,8 +253,10 @@ final class Workspace: ObservableObject {
         if collapsedTags.contains(id) { collapsedTags.remove(id) } else { collapsedTags.insert(id) }
     }
     private func trimSelection() {
-        let ids = Set(visible.map(\.id))
-        selected.formIntersection(ids)
+        guard !selected.isEmpty || detailID != nil || anchor != nil else { return }
+        let ids = Set(pageItems.map(\.id))
+        let next = selected.intersection(ids)
+        if selected != next { selected = next }
         if let detailID, !ids.contains(detailID) { self.detailID = nil }
         if let anchor, !ids.contains(anchor) { self.anchor = nil }
     }
@@ -318,8 +332,7 @@ final class Workspace: ObservableObject {
             if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
             else { scope = .unfiled }
             search = ""; clearTagFilters()
-            selected = ids.intersection(Set(visible.map(\.id)))
-            detailID = selected.first
+            selectOnPage(ids)
         } else { trimSelection() }
     }
     var collectionRows: [CollectionRow] { collections.rows(collapsed: collapsedCollections) }
@@ -340,6 +353,51 @@ final class Workspace: ObservableObject {
         let result = computeVisible()
         cachedVisible = result
         return result
+    }
+    var pagination: GalleryPagination {
+        GalleryPagination(total: visible.count, size: galleryPageSize, page: galleryPage)
+    }
+    var pageItems: ArraySlice<SVGItem> { visible[pagination.range] }
+
+    func setGalleryPage(_ page: Int) {
+        let next = GalleryPagination(total: visible.count, size: galleryPageSize, page: page).page
+        guard galleryPage != next else { return }
+        galleryPage = next
+        clearSelection()
+    }
+    func setGalleryPageSize(_ size: Int) {
+        let next = GalleryPagination.normalizedSize(size)
+        guard next != galleryPageSize else { return }
+        galleryPageSize = next
+        UserDefaults.standard.set(next, forKey: "gallery.pageSize")
+        resetGalleryPage()
+    }
+    private func resetGalleryPage() {
+        if galleryPage != 0 { galleryPage = 0 }
+        clearSelection()
+    }
+    private func reconcilePageSelection() {
+        // Avoid forcing a full gallery sort on every background optimization update
+        // when there is no selection or later page to validate.
+        if galleryPage != 0 {
+            let next = pagination.page
+            if galleryPage != next { galleryPage = next; clearSelection() }
+        }
+        trimSelection()
+    }
+    private func showPage(containing id: UUID) {
+        if let index = visible.firstIndex(where: { $0.id == id }) {
+            setGalleryPage(pagination.page(containing: index))
+        }
+    }
+    private func selectOnPage(_ ids: Set<UUID>) {
+        if let first = visible.first(where: { ids.contains($0.id) }) {
+            showPage(containing: first.id)
+        }
+        let onPage = pageItems.filter { ids.contains($0.id) }
+        selected = Set(onPage.map(\.id))
+        detailID = onPage.first?.id
+        anchor = detailID
     }
     private func computeVisible() -> [SVGItem] {
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -380,8 +438,7 @@ final class Workspace: ObservableObject {
         } else { scope = .unfiled }
         search = ""
         clearTagFilters()
-        selected = [id]
-        detailID = id
+        selectOnPage([id])
     }
 
     /// Persist the original file and metadata before publishing an imported item.
@@ -472,7 +529,7 @@ final class Workspace: ObservableObject {
             try tree.move(id, to: parentID)
             collections = tree
             reveal(id)
-            selected.formIntersection(Set(visible.map(\.id)))
+            trimSelection()
             persistLibrary()
         } catch { alert = error.localizedDescription }
     }
@@ -548,7 +605,7 @@ final class Workspace: ObservableObject {
     var readyItems: [SVGItem] { items.filter(\.isReady) }
     var selection: [SVGItem] { items.filter { selected.contains($0.id) } }
     var focused: SVGItem? {
-        let displayed = visible
+        let displayed = pageItems
         if let detailID, selected.contains(detailID),
            let item = displayed.first(where: { $0.id == detailID }) { return item }
         return displayed.first(where: { selected.contains($0.id) })
@@ -575,23 +632,31 @@ final class Workspace: ObservableObject {
         }
     }
     func choose(_ id: UUID, modifiers: NSEvent.ModifierFlags = NSEvent.modifierFlags) {
+        let displayed = pageItems
+        guard displayed.contains(where: { $0.id == id }) else { return }
         var next = selected
         if modifiers.contains(.shift), let anchor,
-           let a = visible.firstIndex(where: { $0.id == anchor }),
-           let b = visible.firstIndex(where: { $0.id == id }) {
-            next.formUnion(visible[min(a,b)...max(a,b)].map(\.id))
+           let a = displayed.firstIndex(where: { $0.id == anchor }),
+           let b = displayed.firstIndex(where: { $0.id == id }) {
+            next.formUnion(displayed[min(a,b)...max(a,b)].map(\.id))
         } else if modifiers.contains(.command) {
             if next.contains(id) { next.remove(id) } else { next.insert(id) }
             anchor = id
         } else { next = [id]; anchor = id }
         let nextDetail = next.contains(id) ? id : (
             detailID.flatMap { next.contains($0) ? $0 : nil } ??
-            visible.first(where: { next.contains($0.id) })?.id
+            displayed.first(where: { next.contains($0.id) })?.id
         )
         if selected != next { selected = next }
         if detailID != nextDetail { detailID = nextDetail }
     }
-    func selectAll() { let next = Set(visible.map(\.id)); if selected != next { selected = next } }
+    func selectAll() {
+        let displayed = pageItems
+        let next = Set(displayed.map(\.id))
+        if selected != next { selected = next }
+        if detailID.map({ next.contains($0) }) != true { detailID = displayed.first?.id }
+        if anchor.map({ next.contains($0) }) != true { anchor = detailID }
+    }
     func openDetail(_ id: UUID) {
         if selected != [id] { selected = [id] }
         if detailID != id { detailID = id }
@@ -642,7 +707,7 @@ final class Workspace: ObservableObject {
         tags = next; items.append(item)
         if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
         else if scope != .unfiled { scope = .filter(.all) }
-        search = ""; clearTagFilters(); selected = [item.id]; detailID = item.id
+        search = ""; clearTagFilters(); selectOnPage([item.id])
         restart()
     }
     func importURLs(_ urls: [URL]) {
@@ -701,8 +766,7 @@ final class Workspace: ObservableObject {
                 else if reassignExisting { scope = .unfiled }
                 else { scope = .filter(.all) }
                 search = ""; clearTagFilters()
-                selected = Set(placed.map(\.id)).union(moved).intersection(Set(visible.map(\.id)))
-                detailID = selected.first
+                selectOnPage(Set(placed.map(\.id)).union(moved))
                 if !placed.isEmpty { restart() }
             }
             if !result.errors.isEmpty { alert = result.errors.prefix(8).joined(separator: "\n") }

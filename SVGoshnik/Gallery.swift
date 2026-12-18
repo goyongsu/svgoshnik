@@ -40,12 +40,39 @@ struct GalleryView: View {
             else if workspace.visible.isEmpty {
                 ContentUnavailableView("Нет файлов", systemImage: "magnifyingglass", description: Text(!workspace.activeTagIDs.isEmpty ? "Нет SVG с выбранными тегами. Измените фильтр или сбросьте его." : (workspace.activeCollection != nil ? "Добавьте SVG или перетащите файлы в коллекцию." : "Попробуйте изменить фильтр или поиск.")))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if mode == .grid { grid }
-            else { list }
+            } else {
+                Group {
+                    if mode == .grid { grid }
+                    else { list }
+                }
+                // A new page starts at the top in either presentation.
+                .id(workspace.galleryPage)
+                .id(workspace.galleryPageSize)
+                .id(workspace.scope)
+                .id(workspace.search)
+                .id(workspace.activeTagIDs)
+                .id(workspace.sort)
+                .clipped()
+            }
+            Divider()
+            paginationBar
             Divider()
             statusBar
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .clipped()
+        .background {
+            GallerySelectAllMonitor {
+                guard workspace.scope != .nounSearch else { return }
+                clickTracker.reset()
+                workspace.selectAll()
+                galleryFocused = true
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onChange(of: workspace.galleryPage) { _, _ in clickTracker.reset() }
+        .onChange(of: workspace.galleryPageSize) { _, _ in clickTracker.reset() }
         .onChange(of: mode) { _, _ in clickTracker.reset() }
         .onChange(of: workspace.scope) { _, _ in clickTracker.reset() }
         .focusable()
@@ -125,7 +152,7 @@ struct GalleryView: View {
         GeometryReader { geometry in
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: tileSize), spacing: 12)], alignment: .leading, spacing: 13) {
-                    ForEach(workspace.visible) { item in card(item) }
+                    ForEach(workspace.pageItems) { item in card(item) }
                 }
                 .padding(18)
                 .frame(minHeight: geometry.size.height, alignment: .top)
@@ -186,7 +213,7 @@ struct GalleryView: View {
         GeometryReader { geometry in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(workspace.visible) { item in
+                    ForEach(workspace.pageItems) { item in
                         listRow(item)
                         Divider().padding(.horizontal, 10)
                     }
@@ -216,7 +243,13 @@ struct GalleryView: View {
                     status(item).frame(width: 22)
                 }
                 .font(.system(size: 12)).monospacedDigit().padding(.vertical, 3).padding(.horizontal, 14).contentShape(Rectangle())
-                .background(workspace.selected.contains(item.id) ? Color.accentColor.opacity(0.15) : Color.clear)
+                .background {
+                    if workspace.selected.contains(item.id) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.accentColor.opacity(0.15))
+                            .padding(.horizontal, 4)
+                    }
+                }
                 .onTapGesture { handleCardClick(item.id) }
                 .onDrag { workspace.dragProvider(for: item.id) }
                 .contextMenu { contextMenu(item) }
@@ -277,6 +310,59 @@ struct GalleryView: View {
         workspace.selected.contains(item.id) ? workspace.selected : [item.id]
     }
 
+    private var paginationBar: some View {
+        let pages = workspace.pagination
+        let range = pages.range
+        return HStack(spacing: 8) {
+            Text(range.isEmpty ? "0 из 0" : "\(range.lowerBound + 1)–\(range.upperBound) из \(pages.total)")
+                .monospacedDigit()
+                .lineLimit(1)
+                .help("Диапазон файлов текущей страницы после фильтрации и сортировки")
+            Spacer(minLength: 4)
+            HStack(spacing: 3) {
+                pageButton("backward.end", help: "Первая страница", page: 0, disabled: pages.page == 0)
+                pageButton("chevron.left", help: "Предыдущая страница", page: pages.page - 1, disabled: pages.page == 0)
+                Text("\(pages.page + 1) / \(pages.pageCount)")
+                    .monospacedDigit().fixedSize()
+                    .accessibilityLabel("Страница \(pages.page + 1) из \(pages.pageCount)")
+                pageButton("chevron.right", help: "Следующая страница", page: pages.page + 1, disabled: pages.page >= pages.pageCount - 1)
+                pageButton("forward.end", help: "Последняя страница", page: pages.pageCount - 1, disabled: pages.page >= pages.pageCount - 1)
+            }
+            Spacer(minLength: 4)
+            Text("На стр.").fixedSize()
+            Picker("На странице", selection: Binding(
+                get: { workspace.galleryPageSize },
+                set: { workspace.setGalleryPageSize($0) }
+            )) {
+                ForEach(GalleryPagination.sizes, id: \.self) { size in
+                    Text("\(size)").tag(size)
+                }
+            }
+            .controlSize(.small)
+            .labelsHidden()
+            .fixedSize()
+            .help("Количество SVG на странице. Cmd+A выделяет все файлы только на текущей странице.")
+            .accessibilityLabel("Количество SVG на странице")
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 14)
+        .frame(height: 34)
+    }
+
+    private func pageButton(_ symbol: String, help: String, page: Int, disabled: Bool) -> some View {
+        Button {
+            workspace.setGalleryPage(page)
+            galleryFocused = true
+        } label: {
+            Image(systemName: symbol).frame(width: 20, height: 22).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(disabled)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
     private var statusBar: some View {
         let (before, after) = workspace.totals(gzip: gzip)
         return HStack(spacing: 9) {
@@ -300,6 +386,51 @@ struct GalleryView: View {
     }
 }
 
+
+/// Intercept Select All before AppKit's sidebar list can handle it. Text editing,
+/// other windows, and sheets retain their native Cmd+A behavior.
+@MainActor
+private struct GallerySelectAllMonitor: NSViewRepresentable {
+    let select: () -> Void
+
+    func makeNSView(context: Context) -> MonitorView {
+        let view = MonitorView()
+        view.select = select
+        return view
+    }
+    func updateNSView(_ nsView: MonitorView, context: Context) {
+        nsView.select = select
+    }
+    static func dismantleNSView(_ nsView: MonitorView, coordinator: ()) {
+        nsView.stop()
+    }
+
+    final class MonitorView: NSView {
+        var select: (() -> Void)?
+        private var token: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self, let window = self.window, event.window === window,
+                      window.isKeyWindow, NSApp.modalWindow == nil, window.attachedSheet == nil,
+                      !self.isHiddenOrHasHiddenAncestor,
+                      !(window.firstResponder is NSTextView), !(window.firstResponder is NSTextField),
+                      event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+                      let key = event.charactersIgnoringModifiers?.lowercased(),
+                      key == "a" || key == "ф" else { return event }
+                self.select?()
+                return nil
+            }
+        }
+
+        func stop() {
+            if let token { NSEvent.removeMonitor(token); self.token = nil }
+        }
+    }
+}
 
 struct OriginTag: View {
     let origin: SVGOrigin

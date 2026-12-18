@@ -176,10 +176,12 @@ struct ContentView: View {
                     }
                 }
                 Section {
-                    HStack {
-                        Label("Без коллекции", systemImage: "tray")
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
+                    HStack(spacing: 8) {
+                        Image(systemName: "tray")
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 22)
+                        Text("Без коллекции").lineLimit(1)
+                        Spacer(minLength: 2)
                         countText(workspace.unfiledCount)
                     }
                     .tag(SidebarSelection.unfiled)
@@ -219,11 +221,12 @@ struct ContentView: View {
                 }
                 Section {
                     Button { workspace.clearTagFilters() } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 8) {
                             Image(systemName: workspace.activeTagIDs.isEmpty ? "checkmark.circle.fill" : "tag")
                                 .foregroundStyle(workspace.activeTagIDs.isEmpty ? Color.accentColor : Color.secondary)
-                            Text("Все теги")
-                            Spacer(minLength: 4)
+                                .frame(width: 22)
+                            Text("Все теги").lineLimit(1)
+                            Spacer(minLength: 2)
                             if !workspace.activeTagIDs.isEmpty {
                                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                             }
@@ -247,6 +250,9 @@ struct ContentView: View {
                 }
             }
             .listStyle(.sidebar)
+            // Prevent the vibrancy material from sampling the selected gallery rows.
+            .scrollContentBackground(.hidden)
+            .background(Color(nsColor: .windowBackgroundColor))
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 AppUpdateLauncher(updater: appUpdater)
@@ -265,6 +271,8 @@ struct ContentView: View {
                     .buttonStyle(.plain).disabled(workspace.items.isEmpty || workspace.importing)
             }.font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading).padding(14)
         }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .clipped()
     }
 
     @ViewBuilder private func tagRow(_ row: CollectionRow) -> some View {
@@ -272,24 +280,19 @@ struct ContentView: View {
             let selected = workspace.activeTagIDs.contains(tag.id)
             let hasChildren = !workspace.tags.children(of: row.id).isEmpty
             let collapsed = workspace.collapsedTags.contains(row.id)
-            HStack(spacing: 5) {
-                if hasChildren {
-                    Button { workspace.toggleTagBranch(row.id) } label: {
-                        Image(systemName: collapsed ? "chevron.right" : "chevron.down")
-                            .font(.system(size: 9, weight: .semibold)).frame(width: 12, height: 18)
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain).foregroundStyle(.secondary)
-                        .accessibilityLabel(collapsed ? "Раскрыть тег" : "Свернуть тег")
-                } else { Color.clear.frame(width: 12, height: 18) }
+            HStack(spacing: 8) {
                 Button { workspace.toggleTagFilter(row.id) } label: {
-                    HStack(spacing: 5) {
-                        SidebarTagSymbol(tag: tag, selected: selected)
+                    HStack(spacing: 8) {
+                        SidebarTagSymbol(tag: tag, selected: selected).frame(width: 22)
                         Text(verbatim: tag.name).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 2)
                         if selected { Image(systemName: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor) }
-                        countText(workspace.tagCount(row.id))
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                if hasChildren {
+                    sidebarDisclosure(collapsed: collapsed, title: "тег") { workspace.toggleTagBranch(row.id) }
+                }
+                countText(workspace.tagCount(row.id))
             }
             .padding(.leading, CGFloat(min(row.depth, 7)) * 11)
             .padding(.vertical, 2)
@@ -317,29 +320,32 @@ struct ContentView: View {
         Text("\(count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
     }
 
+    private func sidebarDisclosure(collapsed: Bool, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: collapsed ? "chevron.right" : "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 16, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel((collapsed ? "Раскрыть " : "Свернуть ") + title)
+        .help((collapsed ? "Раскрыть " : "Свернуть ") + title)
+    }
+
     private func collectionRow(_ row: CollectionRow) -> some View {
         let hasChildren = !workspace.collections.children(of: row.id).isEmpty
         let collapsed = workspace.collapsedCollections.contains(row.id)
-        return HStack(spacing: 5) {
-            if hasChildren {
-                Button { workspace.toggleCollection(row.id) } label: {
-                    Image(systemName: collapsed ? "chevron.right" : "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .frame(width: 12, height: 18)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(collapsed ? "Раскрыть" : "Свернуть")
-            } else {
-                Color.clear.frame(width: 12, height: 18)
-            }
+        return HStack(spacing: 8) {
             Image(systemName: workspace.scope == .collection(row.id) ? "folder.fill" : "folder")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondary).frame(width: 22)
             Text(verbatim: row.collection.name)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 2)
+            if hasChildren {
+                sidebarDisclosure(collapsed: collapsed, title: "коллекцию") { workspace.toggleCollection(row.id) }
+            }
             countText(workspace.collectionCount(row.id))
         }
         .padding(.leading, CGFloat(min(row.depth, 7)) * 11)

@@ -361,6 +361,37 @@ enum SortMode: String, CaseIterable {
     }
 }
 enum ViewMode: String, CaseIterable { case grid, list }
+
+/// Pagination is applied after filtering and sorting, not to the underlying library.
+struct GalleryPagination: Equatable {
+    static let sizes = [15, 25, 50, 100, 150]
+    static let defaultSize = 25
+    let total: Int
+    let size: Int
+    let page: Int // zero based
+
+    static func normalizedSize(_ value: Int) -> Int {
+        sizes.contains(value) ? value : defaultSize
+    }
+
+    init(total: Int, size: Int, page: Int) {
+        self.total = max(0, total)
+        self.size = Self.normalizedSize(size)
+        let count = max(1, self.total / self.size + (self.total % self.size == 0 ? 0 : 1))
+        self.page = min(max(0, page), count - 1)
+    }
+
+    var pageCount: Int { max(1, total / size + (total % size == 0 ? 0 : 1)) }
+    var range: Range<Int> {
+        let start = page * size
+        return start..<(start + min(size, total - start))
+    }
+    func page(containing index: Int) -> Int {
+        guard total > 0 else { return 0 }
+        return min(max(0, index), total - 1) / size
+    }
+}
+
 /// Recognize a second click ourselves, so the first click is never deferred
 /// by SwiftUI's competing single/double tap recognizers.
 struct GalleryClickTracker {

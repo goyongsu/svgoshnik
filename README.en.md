@@ -1,6 +1,8 @@
 # svgoshnik
 
-**0.9.2 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+**0.9.3 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+
+Library pagination: 15, 25 (default), 50, 100 or 150 SVGs per page; Cmd+A selects the current page in both grid and list views.
 
 A native macOS batch SVG optimizer and local icon library for designers and developers.
 
