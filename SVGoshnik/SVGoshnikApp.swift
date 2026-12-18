@@ -5,15 +5,23 @@ import AppKit
 @MainActor
 struct SVGoshnikApp: App {
     @StateObject private var workspace = Workspace()
+    @State private var appUpdater = AppUpdateStore()
     @AppStorage("appearance.theme") private var theme: AppTheme = .system
     var body: some Scene {
         Window("svgoshnik", id: "main") {
-            ContentView(workspace: workspace, theme: $theme)
+            ContentView(workspace: workspace, theme: $theme, appUpdater: appUpdater)
                 .preferredColorScheme(theme.preferredScheme)
                 .onChange(of: theme, initial: true) { _, value in value.applyToAppKit() }
         }
         .defaultSize(width: 1200, height: 760)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Проверить обновления приложения…") {
+                    appUpdater.show()
+                    Task { await appUpdater.check(force: true) }
+                }
+                Divider()
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Новая коллекция…") { workspace.createCollection() }
                     .keyboardShortcut("n", modifiers: [.command, .shift])

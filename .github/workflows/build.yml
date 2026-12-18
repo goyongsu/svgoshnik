@@ -21,8 +21,10 @@ jobs:
       - run: bash Scripts/test-nounproject.sh
       - run: bash Scripts/test-profiles.sh
       - run: bash Scripts/test-interactions.sh
+      - run: bash Scripts/test-app-update.sh
+      - run: bash Scripts/test-thumbnails.sh
       - run: bash Scripts/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: svgoshnik-macOS-universal
-          path: build/svgoshnik-0.9.0-macOS-universal.zip
+          path: build/svgoshnik-0.9.1-macOS-universal.zip

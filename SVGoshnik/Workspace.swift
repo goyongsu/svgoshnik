@@ -15,21 +15,22 @@ struct TagWorkRequest: Identifiable {
 
 @MainActor
 final class Workspace: ObservableObject {
-    @Published var items: [SVGItem] = []
+    @Published var items: [SVGItem] = [] { didSet { invalidateGallery() } }
     @Published var selected = Set<UUID>()
     @Published var scope: SidebarSelection = .filter(.all) {
         didSet {
             if scope != oldValue {
+                invalidateGallery()
                 selected.removeAll()
                 anchor = nil
                 detailID = nil
             }
         }
     }
-    @Published private(set) var collections = CollectionTree()
+    @Published private(set) var collections = CollectionTree() { didSet { invalidateGallery() } }
     @Published var collapsedCollections: Set<UUID> = []
-    @Published private(set) var tags = TagTree()
-    @Published private(set) var activeTagIDs: Set<UUID> = []
+    @Published private(set) var tags = TagTree() { didSet { invalidateGallery() } }
+    @Published private(set) var activeTagIDs: Set<UUID> = [] { didSet { invalidateGallery() } }
     @Published var collapsedTags: Set<UUID> = []
     @Published var tagRequest: TagWorkRequest?
     private let libraryURL = LocalLibraryStore.defaultURL
@@ -37,10 +38,10 @@ final class Workspace: ObservableObject {
     static let dragType = "app.svgoshnik.svg-selection"
 
     @Published var search = "" {
-        didSet { if search != oldValue { trimSelection() } }
+        didSet { if search != oldValue { invalidateGallery(); trimSelection() } }
     }
-    @Published var sort: SortMode = .imported
-    @Published var sortGzip = true
+    @Published var sort: SortMode = .imported { didSet { invalidateGallery() } }
+    @Published var sortGzip = true { didSet { if sortGzip != oldValue { invalidateGallery() } } }
     @Published var settings = OptimizationSettings.saved() {
         didSet { if settings != oldValue { settings.save(); restart(delay: true) } }
     }
@@ -182,6 +183,13 @@ final class Workspace: ObservableObject {
         case .collection(let id): return collections.node(id)?.name ?? "Коллекция"
         }
     }
+    // Selection, focus, progress and unrelated UI events do not change the derived lists.
+    private var cachedVisible: [SVGItem]?
+    private var cachedScoped: [SVGItem]?
+    private var cachedTagOrder: [SVGTag]?
+    private func invalidateGallery() {
+        cachedVisible = nil; cachedScoped = nil; cachedTagOrder = nil
+    }
     private var baseScopedItems: [SVGItem] {
         switch scope {
         case .filter(let filter): return items.filter { filter.includes($0) }
@@ -193,12 +201,19 @@ final class Workspace: ObservableObject {
             return items.filter { item in item.collectionID.map { ids.contains($0) } ?? false }
         }
     }
-    var scopedItems: [SVGItem] { baseScopedItems.filter { matchesTags($0) } }
+    var scopedItems: [SVGItem] {
+        if let cachedScoped { return cachedScoped }
+        let result = baseScopedItems.filter { matchesTags($0) }
+        cachedScoped = result
+        return result
+    }
     private func matchesTags(_ item: SVGItem) -> Bool { tags.matches(item.tagIDs, filters: activeTagIDs) }
     var tagRows: [CollectionRow] { tags.rows(collapsed: collapsedTags) }
     var activeTags: [SVGTag] { tags.rows().compactMap { activeTagIDs.contains($0.id) ? tags.node($0.id) : nil } }
     func itemTags(_ item: SVGItem) -> [SVGTag] {
-        tags.rows().compactMap { item.tagIDs.contains($0.id) ? tags.node($0.id) : nil }
+        guard !item.tagIDs.isEmpty else { return [] }
+        if cachedTagOrder == nil { cachedTagOrder = tags.rows().compactMap { tags.node($0.id) } }
+        return (cachedTagOrder ?? []).filter { item.tagIDs.contains($0.id) }
     }
     func tagCount(_ id: UUID) -> Int {
         let branch = tags.branch(id)
@@ -302,6 +317,12 @@ final class Workspace: ObservableObject {
         return items.filter { item in (item.collectionID.map { ids.contains($0) } ?? false) && matchesTags(item) }.count
     }
     var visible: [SVGItem] {
+        if let cachedVisible { return cachedVisible }
+        let result = computeVisible()
+        cachedVisible = result
+        return result
+    }
+    private func computeVisible() -> [SVGItem] {
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = scopedItems.filter { item in
             if q.isEmpty || item.name.localizedCaseInsensitiveContains(q) || item.origin.marker.localizedCaseInsensitiveContains(q) { return true }
@@ -690,10 +711,13 @@ final class Workspace: ObservableObject {
                 catch { result = .failure(error) }
                 guard !Task.isCancelled, generation == token else { return }
                 guard let current = items.firstIndex(where: {$0.id == id}) else { continue }
+                // Publish one item update, rather than one event per changed field.
+                var item = items[current]
                 switch result {
-                case let .success(output): items[current].output = output; items[current].state = .ready
-                case let .failure(error): items[current].output = nil; items[current].message = error.localizedDescription; items[current].state = .failed
+                case let .success(output): item.output = output; item.state = .ready
+                case let .failure(error): item.output = nil; item.message = error.localizedDescription; item.state = .failed
                 }
+                items[current] = item
                 progress += 1
             }
             if generation == token { busy = false }

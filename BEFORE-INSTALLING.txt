@@ -1,11 +1,11 @@
-SVGOSHNIK 0.9.0 BETA
+SVGOSHNIK 0.9.1 BETA
 ПЕРЕД УСТАНОВКОЙ / BEFORE INSTALLING
 
 Рекомендуемый способ — собрать приложение из исходников на своём Mac.
 
 1. Перейдите на официальный сайт проекта:
    https://goyongsu.github.io/svgoshnik/install.html
-2. Скачайте архив исходников svgoshnik-0.9.0-beta-source.zip
+2. Скачайте архив исходников svgoshnik-0.9.1-beta-source.zip
    со страницы https://github.com/goyongsu/svgoshnik/releases
 3. Установите полный Xcode, один раз откройте его и выберите
    Xcode → Settings → Locations → Command Line Tools.

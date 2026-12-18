@@ -5,6 +5,7 @@ import AppKit
 struct ContentView: View {
     @ObservedObject var workspace: Workspace
     @Binding var theme: AppTheme
+    let appUpdater: AppUpdateStore
     @StateObject private var engineUpdater = EngineUpdater()
     @StateObject private var nounModel = NounProjectModel()
     @StateObject private var fullPreview = FullPreviewController()
@@ -77,6 +78,15 @@ struct ContentView: View {
         }
         .frame(minWidth: 930, minHeight: 610)
         .task { await engineUpdater.refresh() }
+        .task {
+            // The updater never automatically downloads or installs a release.
+            await appUpdater.check()
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds: 60 * 60 * 1_000_000_000) }
+                catch { break }
+                await appUpdater.check()
+            }
+        }
         .sheet(isPresented: $engineUpdater.presented) { EngineUpdateSheet(updater: engineUpdater, workspace: workspace) }
         .sheet(item: $workspace.tagRequest) { request in TagWorkflowSheet(workspace: workspace, request: request) }
         .sheet(isPresented: $workspace.pastePresented) { PasteSheet(workspace: workspace) }
@@ -236,6 +246,8 @@ struct ContentView: View {
             .listStyle(.sidebar)
             Divider()
             VStack(alignment: .leading, spacing: 10) {
+                AppUpdateLauncher(updater: appUpdater)
+                Divider()
                 Button { workspace.createCollection(parentID: workspace.activeCollection) } label: {
                     Label(workspace.activeCollection == nil ? "Новая коллекция…" : "Вложенная коллекция…", systemImage: "folder.badge.plus")
                 }

@@ -128,10 +128,13 @@ struct GalleryView: View {
             }
         }
     }
+    private func previewSource(_ item: SVGItem) -> String {
+        showOriginal || !item.isReady ? item.source : (item.output?.data ?? item.source)
+    }
     private func card(_ item: SVGItem) -> some View {
         let isSelected = workspace.selected.contains(item.id)
         return VStack(alignment: .leading, spacing: 7) {
-            SVGArtwork(item: item, original: showOriginal, background: background)
+            SVGThumbnail(source: previewSource(item), name: item.name, background: background)
                 .frame(height: tileSize * 0.72)
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(alignment: .topTrailing) {
@@ -191,7 +194,7 @@ struct GalleryView: View {
     }
     private func listRow(_ item: SVGItem) -> some View {
                 HStack(spacing: 12) {
-                    SVGArtwork(item: item, original: showOriginal, background: background, inset: 3)
+                    SVGThumbnail(source: previewSource(item), name: item.name, background: background, inset: 3, pixels: 128)
                         .frame(width: 43, height: 40).clipShape(RoundedRectangle(cornerRadius: 4))
                     VStack(alignment: .leading) {
                         HStack(spacing: 5) {
