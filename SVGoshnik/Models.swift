@@ -361,9 +361,30 @@ enum SortMode: String, CaseIterable {
     }
 }
 enum ViewMode: String, CaseIterable { case grid, list }
+/// Recognize a second click ourselves, so the first click is never deferred
+/// by SwiftUI's competing single/double tap recognizers.
+struct GalleryClickTracker {
+    private var previous: (id: UUID, time: TimeInterval, position: CGPoint)?
+    init() {}
+    mutating func reset() { previous = nil }
+    mutating func record(id: UUID, time: TimeInterval, position: CGPoint,
+                         interval: TimeInterval, modified: Bool) -> Bool {
+        guard !modified else { reset(); return false }
+        if let last = previous, last.id == id,
+           time >= last.time, time - last.time <= interval,
+           abs(position.x - last.position.x) <= 6,
+           abs(position.y - last.position.y) <= 6 {
+            reset()
+            return true
+        }
+        previous = (id, time, position)
+        return false
+    }
+}
+
 enum PreviewBackground: String, CaseIterable {
     case checker, white, black
-    var title: String { switch self { case .checker: "Шахматный"; case .white: "Белый"; case .black: "Чёрный" } }
+    var title: String { switch self { case .checker: "Шахматный (авто)"; case .white: "Белый"; case .black: "Чёрный" } }
     func css(dark: Bool) -> String {
         switch self {
         case .checker:

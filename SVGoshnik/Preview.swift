@@ -51,18 +51,31 @@ struct SVGPreview: NSViewRepresentable {
     }
 }
 
+@MainActor
 struct SVGArtwork: View {
     @State private var visible = false
+    @State private var analyzedSource: String?
+    @State private var analyzedLight = false
     @Environment(\.colorScheme) private var colorScheme
     let item: SVGItem
     let original: Bool
     let background: PreviewBackground
     var inset = 18
+    private var source: String { original || !item.isReady ? item.source : (item.output?.data ?? item.source) }
+    private var needsAnalysis: Bool { background == .checker && colorScheme == .light }
+    private var isLight: Bool {
+        guard needsAnalysis else { return false }
+        if analyzedSource == source { return analyzedLight }
+        return SVGThumbnailRenderer.shared.cachedResult(.init(source: source, pixels: 640))?.prefersDarkCanvas
+            ?? SVGThumbnailRenderer.shared.cachedResult(.init(source: source, pixels: 128))?.prefersDarkCanvas
+            ?? false
+    }
     var body: some View {
+        let request = SVGThumbnailKey(source: source, pixels: 128)
         Group {
             if visible {
-                SVGPreview(source: original || !item.isReady ? item.source : (item.output?.data ?? item.source),
-                           background: background, darkCanvas: colorScheme == .dark, padding: inset)
+                SVGPreview(source: source, background: background,
+                           darkCanvas: colorScheme == .dark || isLight, padding: inset)
                     .allowsHitTesting(false)
             } else {
                 Rectangle().fill(Color(nsColor: .controlBackgroundColor))
@@ -70,6 +83,16 @@ struct SVGArtwork: View {
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
+        .task(id: needsAnalysis ? Optional(request) : nil) {
+            guard needsAnalysis else { return }
+            let result = SVGThumbnailRenderer.shared.cachedResult(.init(source: request.source, pixels: 640))
+            let resolved: SVGThumbnailResult?
+            if let result { resolved = result }
+            else { resolved = await SVGThumbnailRenderer.shared.result(for: request) }
+            guard !Task.isCancelled else { return }
+            analyzedSource = request.source
+            analyzedLight = resolved?.prefersDarkCanvas ?? false
+        }
         .accessibilityLabel("Предпросмотр \(item.name)")
     }
 }
@@ -101,14 +124,24 @@ private final class ThumbnailCacheKey: NSObject {
     }
 }
 
+/// The bitmap and its contrast classification share a single cache entry.
+final class SVGThumbnailResult: NSObject {
+    let image: NSImage
+    let prefersDarkCanvas: Bool
+    init(image: NSImage, prefersDarkCanvas: Bool) {
+        self.image = image
+        self.prefersDarkCanvas = prefersDarkCanvas
+    }
+}
+
 /// One isolated WebKit renderer shared by the entire gallery. The only JavaScript
 /// is injected by the app into its own empty page. SVGs are decoded as images,
 /// never loaded as documents; content JS and external resources remain blocked.
 @MainActor
 final class SVGThumbnailRenderer: NSObject, WKNavigationDelegate {
     static let shared = SVGThumbnailRenderer()
-    private let cache = NSCache<ThumbnailCacheKey, NSImage>()
-    private var waiters: [SVGThumbnailKey: [UUID: CheckedContinuation<NSImage?, Never>]] = [:]
+    private let cache = NSCache<ThumbnailCacheKey, SVGThumbnailResult>()
+    private var waiters: [SVGThumbnailKey: [UUID: CheckedContinuation<SVGThumbnailResult?, Never>]] = [:]
     private var queue: [SVGThumbnailKey] = []
     private var webView: WKWebView?
     private var ready = false
@@ -123,19 +156,23 @@ final class SVGThumbnailRenderer: NSObject, WKNavigationDelegate {
         cache.totalCostLimit = 64 * 1024 * 1024
     }
 
-    func cached(_ key: SVGThumbnailKey) -> NSImage? {
+    func cachedResult(_ key: SVGThumbnailKey) -> SVGThumbnailResult? {
         cache.object(forKey: ThumbnailCacheKey(key))
     }
 
-    func image(for key: SVGThumbnailKey) async -> NSImage? {
+    func cached(_ key: SVGThumbnailKey) -> NSImage? { cachedResult(key)?.image }
+
+    func image(for key: SVGThumbnailKey) async -> NSImage? { (await result(for: key))?.image }
+
+    func result(for key: SVGThumbnailKey) async -> SVGThumbnailResult? {
         if Task.isCancelled { return nil }
-        if let image = cached(key) { return image }
+        if let result = cachedResult(key) { return result }
         guard (1...640).contains(key.pixels), key.source.utf8.count <= 12 * 1024 * 1024 else { return nil }
         let id = UUID()
         return await withTaskCancellationHandler(operation: {
             await withCheckedContinuation { continuation in
                 guard !Task.isCancelled else { continuation.resume(returning: nil); return }
-                if let image = cached(key) { continuation.resume(returning: image); return }
+                if let result = cachedResult(key) { continuation.resume(returning: result); return }
                 if waiters[key] == nil && active != key { queue.append(key) }
                 waiters[key, default: [:]][id] = continuation
                 pump()
@@ -199,20 +236,40 @@ final class SVGThumbnailRenderer: NSObject, WKNavigationDelegate {
         canvas.height = Math.max(1, Math.round(h * scale));
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL('image/png').split(',')[1];
+        const sample = document.createElement('canvas');
+        const factor = Math.min(1, 64 / Math.max(canvas.width, canvas.height));
+        sample.width = Math.max(1, Math.round(canvas.width * factor));
+        sample.height = Math.max(1, Math.round(canvas.height * factor));
+        const sampled = sample.getContext('2d', { willReadFrequently: true });
+        sampled.drawImage(canvas, 0, 0, sample.width, sample.height);
+        const rgba = sampled.getImageData(0, 0, sample.width, sample.height).data;
+        function isLightArtwork(rgba) {
+            let visible = 0, light = 0;
+            for (let i = 0; i < rgba.length; i += 4) {
+                const alpha = rgba[i + 3] / 255;
+                if (alpha < 0.06) continue;
+                const luma = (0.2126 * rgba[i] + 0.7152 * rgba[i+1] + 0.0722 * rgba[i+2]) / 255;
+                visible += alpha;
+                if (luma >= 0.72) light += alpha;
+            }
+            return visible > 0 && light / visible >= 0.65;
+        }
+        return { png: canvas.toDataURL('image/png').split(',')[1],
+                 prefersDarkCanvas: isLightArtwork(rgba) };
         """
         view.callAsyncJavaScript(script,
             arguments: ["dataURL": SVGPreviewSource.dataURL(key.source), "pixels": key.pixels],
             in: nil, in: .defaultClient) { result in
             // The PNG was generated by our own canvas and has bounded dimensions.
-            let value = try? result.get()
-            let data = (value as? String).flatMap { Data(base64Encoded: $0) }
+            let value = (try? result.get()) as? [String: Any]
+            let data = (value?["png"] as? String).flatMap { Data(base64Encoded: $0) }
             let image = data.flatMap { NSImage(data: $0) }
-            self.finish(image, token: token)
+            let dark = value?["prefersDarkCanvas"] as? Bool ?? false
+            self.finish(image.map { SVGThumbnailResult(image: $0, prefersDarkCanvas: dark) }, token: token)
         }
     }
 
-    private func finish(_ image: NSImage?, token: UUID) {
+    private func finish(_ image: SVGThumbnailResult?, token: UUID) {
         guard token == generation, let key = active else { return }
         active = nil
         watchdog?.cancel(); watchdog = nil
@@ -260,7 +317,7 @@ final class SVGThumbnailRenderer: NSObject, WKNavigationDelegate {
 struct SVGThumbnail: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var displayedKey: SVGThumbnailKey?
-    @State private var image: NSImage?
+    @State private var rendered: SVGThumbnailResult?
     @State private var failed = false
     let source: String
     let name: String
@@ -272,10 +329,11 @@ struct SVGThumbnail: View {
 
     var body: some View {
         let request = key
+        let result = displayedKey == request ? rendered : SVGThumbnailRenderer.shared.cachedResult(request)
         ZStack {
-            canvas
-            if let rendered = displayedKey == request ? image : SVGThumbnailRenderer.shared.cached(request) {
-                Image(nsImage: rendered).resizable().interpolation(.high).scaledToFit().padding(inset)
+            canvas(dark: colorScheme == .dark || result?.prefersDarkCanvas == true)
+            if let result {
+                Image(nsImage: result.image).resizable().interpolation(.high).scaledToFit().padding(inset)
             } else if failed && displayedKey == request {
                 Image(systemName: "photo").foregroundStyle(.secondary)
                     .help("Не удалось создать миниатюру. Откройте подробный просмотр.")
@@ -287,22 +345,21 @@ struct SVGThumbnail: View {
         .allowsHitTesting(false)
         .accessibilityLabel("Предпросмотр \(name)")
         .task(id: request) {
-            let rendered = await SVGThumbnailRenderer.shared.image(for: request)
+            let result = await SVGThumbnailRenderer.shared.result(for: request)
             guard !Task.isCancelled else { return }
             displayedKey = request
-            image = rendered
-            failed = rendered == nil
+            rendered = result
+            failed = result == nil
         }
-        .onDisappear { image = nil; displayedKey = nil; failed = false }
+        .onDisappear { rendered = nil; displayedKey = nil; failed = false }
     }
 
-    @ViewBuilder private var canvas: some View {
+    @ViewBuilder private func canvas(dark: Bool) -> some View {
         switch background {
         case .white: Color.white
         case .black: Color(white: 27 / 255.0)
         case .checker:
             Canvas { context, size in
-                let dark = colorScheme == .dark
                 let base = dark ? Color(red: 102/255, green: 104/255, blue: 107/255) : Color(red: 233/255, green: 233/255, blue: 235/255)
                 let other = dark ? Color(red: 128/255, green: 130/255, blue: 133/255) : Color.white
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(base))

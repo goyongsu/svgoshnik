@@ -436,6 +436,7 @@ private struct NounImportSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var collectionID: UUID?
+    @State private var collectionDraft = CollectionImportDraft()
     @State private var tagDraft = TagTree()
     @State private var chosenTags: Set<UUID> = []
     @State private var alsoFolder: URL?
@@ -479,12 +480,7 @@ private struct NounImportSheet: View {
                 VStack(alignment: .leading, spacing: 11) {
                     TextField("Название SVG", text: $name)
                     Text(NounFilename.name(name, fallback: "icon-" + icon.id)).font(.caption.monospaced()).foregroundStyle(.secondary)
-                    Picker("Коллекция", selection: $collectionID) {
-                        Text("Без коллекции").tag(nil as UUID?)
-                        ForEach(workspace.allCollectionRows) { row in
-                            Text(verbatim: workspace.collections.path(row.id)).tag(Optional(row.id))
-                        }
-                    }
+                    CollectionDestinationPicker(workspace: workspace, selected: $collectionID, draft: $collectionDraft)
                     TagSelectionEditor(tree: $tagDraft, chosen: $chosenTags)
                     if let license = icon.license_description {
                         Text("Лицензия источника: \(license)").font(.caption).foregroundStyle(.secondary)
@@ -548,6 +544,7 @@ private struct NounImportSheet: View {
         let target = collectionID
         let folder = alsoFolder
         let draft = tagDraft
+        let newCollections = collectionDraft
         let tagIDs = chosenTags
         task = Task {
             defer { downloading = false }
@@ -558,7 +555,7 @@ private struct NounImportSheet: View {
                 }
                 let data = try await model.download(icon)
                 try Task.checkCancellation()
-                let result = try workspace.addNoun(data: data, info: icon.info, name: inputName, collectionID: target, tagIDs: tagIDs, draft: draft)
+                let result = try workspace.addNoun(data: data, info: icon.info, name: inputName, collectionID: target, tagIDs: tagIDs, draft: draft, collectionDraft: newCollections)
                 added = result
                 if let folder {
                     do { copyURL = try NounOriginalStore.copy(data, name: result.name, into: folder) }

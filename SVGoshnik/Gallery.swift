@@ -11,6 +11,7 @@ struct GalleryView: View {
     let gzip: Bool
     @State private var targeted = false
     @FocusState private var galleryFocused: Bool
+    @State private var clickTracker = GalleryClickTracker()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,6 +46,8 @@ struct GalleryView: View {
             statusBar
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .onChange(of: mode) { _, _ in clickTracker.reset() }
+        .onChange(of: workspace.scope) { _, _ in clickTracker.reset() }
         .focusable()
         .focusEffectDisabled()
         .focused($galleryFocused)
@@ -55,6 +58,7 @@ struct GalleryView: View {
         }
         .onKeyPress(.escape) {
             guard galleryFocused, !workspace.selected.isEmpty else { return .ignored }
+            clickTracker.reset()
             workspace.clearSelection()
             return .handled
         }
@@ -91,7 +95,7 @@ struct GalleryView: View {
                     ForEach(PreviewBackground.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             } label: { Image(systemName: "line.3.horizontal.decrease") }
-                .menuStyle(.borderlessButton).fixedSize().help("Сортировка: порядок добавления, имя, исходный размер в байтах, экономия (по SVG или gzip). Фон: шахматный для прозрачности, белый или чёрный для проверки контраста. Не меняет SVG.")
+                .menuStyle(.borderlessButton).fixedSize().help("Сортировка: порядок добавления, имя, исходный размер в байтах, экономия (по SVG или gzip). Фон: шахматный автоматически подстраивается под светлые SVG, белый или чёрный — фиксированные варианты. Не меняет SVG.")
         }
         .padding(.horizontal, 18)
         .frame(height: PanelLayout.headerHeight)
@@ -112,8 +116,9 @@ struct GalleryView: View {
     private var blankCanvas: some View {
         Rectangle().fill(Color.clear).contentShape(Rectangle())
             .onTapGesture {
+                clickTracker.reset()
                 workspace.clearSelection()
-                galleryFocused = true
+                if !galleryFocused { galleryFocused = true }
             }
     }
     private var grid: some View {
@@ -173,8 +178,7 @@ struct GalleryView: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(isSelected ? Color.accentColor : Color(nsColor: .separatorColor).opacity(0.45), lineWidth: isSelected ? 2 : 1))
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { workspace.openDetail(item.id) }
-        .onTapGesture { workspace.choose(item.id); galleryFocused = true }
+        .onTapGesture { handleCardClick(item.id) }
         .onDrag { workspace.dragProvider(for: item.id) }
         .contextMenu { contextMenu(item) }
     }
@@ -213,10 +217,19 @@ struct GalleryView: View {
                 }
                 .font(.system(size: 12)).monospacedDigit().padding(.vertical, 3).padding(.horizontal, 14).contentShape(Rectangle())
                 .background(workspace.selected.contains(item.id) ? Color.accentColor.opacity(0.15) : Color.clear)
-                .onTapGesture(count: 2) { workspace.openDetail(item.id) }
-                .onTapGesture { workspace.choose(item.id); galleryFocused = true }
+                .onTapGesture { handleCardClick(item.id) }
                 .onDrag { workspace.dragProvider(for: item.id) }
                 .contextMenu { contextMenu(item) }
+    }
+    private func handleCardClick(_ id: UUID) {
+        let modifiers = NSEvent.modifierFlags.intersection([.command, .shift, .option, .control])
+        let second = clickTracker.record(id: id, time: ProcessInfo.processInfo.systemUptime,
+                                        position: NSEvent.mouseLocation,
+                                        interval: NSEvent.doubleClickInterval, modified: !modifiers.isEmpty)
+        // The highlight is applied on the first click, not after a timer.
+        if second { workspace.openDetail(id) }
+        else { workspace.choose(id, modifiers: modifiers) }
+        if !galleryFocused { galleryFocused = true }
     }
     @ViewBuilder private func status(_ item: SVGItem) -> some View {
         switch item.state {

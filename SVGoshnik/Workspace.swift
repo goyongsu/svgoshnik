@@ -187,8 +187,15 @@ final class Workspace: ObservableObject {
     private var cachedVisible: [SVGItem]?
     private var cachedScoped: [SVGItem]?
     private var cachedTagOrder: [SVGTag]?
+    private var cachedCollectionCounts: [UUID: Int] = [:]
+    private var cachedTagCounts: [UUID: Int] = [:]
+    private var cachedFilterCounts: [GalleryFilter: Int] = [:]
+    private var cachedOriginCounts: [SVGOrigin: Int] = [:]
+    private var cachedUnfiled: Int?
     private func invalidateGallery() {
         cachedVisible = nil; cachedScoped = nil; cachedTagOrder = nil
+        cachedCollectionCounts.removeAll(); cachedTagCounts.removeAll()
+        cachedFilterCounts.removeAll(); cachedOriginCounts.removeAll(); cachedUnfiled = nil
     }
     private var baseScopedItems: [SVGItem] {
         switch scope {
@@ -216,9 +223,12 @@ final class Workspace: ObservableObject {
         return (cachedTagOrder ?? []).filter { item.tagIDs.contains($0.id) }
     }
     func tagCount(_ id: UUID) -> Int {
+        if let value = cachedTagCounts[id] { return value }
         let branch = tags.branch(id)
         let source = scope == .nounSearch ? items : baseScopedItems
-        return source.filter { !branch.isDisjoint(with: $0.tagIDs) }.count
+        let value = source.filter { !branch.isDisjoint(with: $0.tagIDs) }.count
+        cachedTagCounts[id] = value
+        return value
     }
     func toggleTagFilter(_ id: UUID) {
         guard tags.node(id) != nil else { return }
@@ -286,9 +296,11 @@ final class Workspace: ObservableObject {
         } catch { alert = error.localizedDescription }
     }
     func applyTagAssignment(ids: Set<UUID>, original: Set<UUID>, chosen: Set<UUID>,
-                            draft: TagTree, move: Bool = false, collectionID: UUID? = nil) throws {
+                            draft: TagTree, move: Bool = false, collectionID: UUID? = nil,
+                            collectionDraft: CollectionImportDraft = CollectionImportDraft()) throws {
         let next = try tags.mergingNewTags(from: draft)
-        if move, let collectionID, collections.node(collectionID) == nil {
+        let nextCollections = try (move ? collectionDraft.resolved(in: collections) : collections)
+        if move, let collectionID, nextCollections.node(collectionID) == nil {
             throw SVGError.message("Коллекция больше не существует.")
         }
         let added = chosen.subtracting(original).intersection(next.ids)
@@ -299,7 +311,8 @@ final class Workspace: ObservableObject {
             updated[index].tagIDs.formUnion(added)
             if move { updated[index].collectionID = collectionID }
         }
-        try saveSnapshot(items: updated, tree: collections, tags: next)
+        try saveSnapshot(items: updated, tree: nextCollections, tags: next)
+        if move && collections != nextCollections { collections = nextCollections }
         tags = next; items = updated
         if move {
             if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
@@ -311,10 +324,16 @@ final class Workspace: ObservableObject {
     }
     var collectionRows: [CollectionRow] { collections.rows(collapsed: collapsedCollections) }
     var allCollectionRows: [CollectionRow] { collections.rows() }
-    var unfiledCount: Int { items.filter { $0.collectionID == nil && matchesTags($0) }.count }
+    var unfiledCount: Int {
+        if let cachedUnfiled { return cachedUnfiled }
+        let value = items.filter { $0.collectionID == nil && matchesTags($0) }.count
+        cachedUnfiled = value; return value
+    }
     func collectionCount(_ id: UUID) -> Int {
+        if let value = cachedCollectionCounts[id] { return value }
         let ids = collections.branch(id)
-        return items.filter { item in (item.collectionID.map { ids.contains($0) } ?? false) && matchesTags(item) }.count
+        let value = items.filter { item in (item.collectionID.map { ids.contains($0) } ?? false) && matchesTags(item) }.count
+        cachedCollectionCounts[id] = value; return value
     }
     var visible: [SVGItem] {
         if let cachedVisible { return cachedVisible }
@@ -348,7 +367,11 @@ final class Workspace: ObservableObject {
     func nounItem(_ iconID: String) -> SVGItem? {
         items.first { $0.noun?.iconID == iconID }
     }
-    func originCount(_ origin: SVGOrigin) -> Int { items.filter { $0.origin == origin && matchesTags($0) }.count }
+    func originCount(_ origin: SVGOrigin) -> Int {
+        if let value = cachedOriginCounts[origin] { return value }
+        let value = items.filter { $0.origin == origin && matchesTags($0) }.count
+        cachedOriginCounts[origin] = value; return value
+    }
     func revealItem(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
         if let collectionID = item.collectionID {
@@ -364,10 +387,12 @@ final class Workspace: ObservableObject {
     /// Persist the original file and metadata before publishing an imported item.
     /// On a failed snapshot write, remove only the newly created managed file.
     func addNoun(data: Data, info: NounAssetInfo, name: String, collectionID: UUID?,
-                 tagIDs: Set<UUID> = [], draft: TagTree? = nil) throws -> SVGItem {
+                 tagIDs: Set<UUID> = [], draft: TagTree? = nil,
+                 collectionDraft: CollectionImportDraft = CollectionImportDraft()) throws -> SVGItem {
         guard !storageBlocked else { throw SVGError.message("Библиотека недоступна для записи.") }
         guard nounItem(info.iconID) == nil else { throw SVGError.message("Эта иконка уже находится в библиотеке.") }
-        if let collectionID, collections.node(collectionID) == nil {
+        let nextCollections = try collectionDraft.resolved(in: collections)
+        if let collectionID, nextCollections.node(collectionID) == nil {
             throw SVGError.message("Выбранная коллекция больше не существует.")
         }
         guard let text = SVGText.decode(data) else { throw SVGError.message("Не удалось прочитать SVG.") }
@@ -376,8 +401,9 @@ final class Workspace: ObservableObject {
         let fileName = NounFilename.name(name, fallback: "icon-" + info.iconID)
         let url = try NounOriginalStore.save(data, id: id, name: fileName)
         let item = SVGItem(id: id, name: fileName, url: url, source: text, raw: data, collectionID: collectionID, noun: info, tagIDs: tagIDs.intersection(next.ids))
-        do { try saveSnapshot(items: items + [item], tree: collections, tags: next) }
+        do { try saveSnapshot(items: items + [item], tree: nextCollections, tags: next) }
         catch { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()); throw error }
+        if collections != nextCollections { collections = nextCollections }
         tags = next
         items.append(item)
         restart()
@@ -528,8 +554,8 @@ final class Workspace: ObservableObject {
         return displayed.first(where: { selected.contains($0.id) })
     }
     func clearSelection() {
-        selected.removeAll()
-        detailID = nil
+        if !selected.isEmpty { selected.removeAll() }
+        if detailID != nil { detailID = nil }
         anchor = nil
     }
     func requestFullPreview() {
@@ -537,7 +563,11 @@ final class Workspace: ObservableObject {
               let item = focused else { return }
         fullPreviewID = item.id
     }
-    func count(_ filter: GalleryFilter) -> Int { items.filter { filter.includes($0) && matchesTags($0) }.count }
+    func count(_ filter: GalleryFilter) -> Int {
+        if let value = cachedFilterCounts[filter] { return value }
+        let value = items.filter { filter.includes($0) && matchesTags($0) }.count
+        cachedFilterCounts[filter] = value; return value
+    }
     func totals(gzip: Bool) -> (Int, Int) {
         visible.filter(\.isReady).reduce((0,0)) { totals, item in
             let (before,after) = item.sizes(gzip: gzip) ?? (0,0)
@@ -545,18 +575,28 @@ final class Workspace: ObservableObject {
         }
     }
     func choose(_ id: UUID, modifiers: NSEvent.ModifierFlags = NSEvent.modifierFlags) {
+        var next = selected
         if modifiers.contains(.shift), let anchor,
-           let a = visible.firstIndex(where: {$0.id == anchor}),
-           let b = visible.firstIndex(where: {$0.id == id}) {
-            selected.formUnion(visible[min(a,b)...max(a,b)].map(\.id))
+           let a = visible.firstIndex(where: { $0.id == anchor }),
+           let b = visible.firstIndex(where: { $0.id == id }) {
+            next.formUnion(visible[min(a,b)...max(a,b)].map(\.id))
         } else if modifiers.contains(.command) {
-            if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+            if next.contains(id) { next.remove(id) } else { next.insert(id) }
             anchor = id
-        } else { selected = [id]; anchor = id }
-        detailID = selected.contains(id) ? id : focused?.id
+        } else { next = [id]; anchor = id }
+        let nextDetail = next.contains(id) ? id : (
+            detailID.flatMap { next.contains($0) ? $0 : nil } ??
+            visible.first(where: { next.contains($0.id) })?.id
+        )
+        if selected != next { selected = next }
+        if detailID != nextDetail { detailID = nextDetail }
     }
-    func selectAll() { selected = Set(visible.map(\.id)) }
-    func openDetail(_ id: UUID) { selected = [id]; detailID = id; detailPresented = true }
+    func selectAll() { let next = Set(visible.map(\.id)); if selected != next { selected = next } }
+    func openDetail(_ id: UUID) {
+        if selected != [id] { selected = [id] }
+        if detailID != id { detailID = id }
+        detailPresented = true
+    }
     func removeSelection() {
         items.removeAll { selected.contains($0.id) }
         selected.removeAll()
@@ -588,14 +628,17 @@ final class Workspace: ObservableObject {
         // Folder selection and mixed file types are allowed; import validates extension.
         if panel.runModal() == .OK { importURLs(panel.urls) }
     }
-    func addMarkup(_ markup: String, collectionID: UUID?, tagIDs: Set<UUID>, draft: TagTree) throws {
+    func addMarkup(_ markup: String, collectionID: UUID?, tagIDs: Set<UUID>, draft: TagTree,
+                   collectionDraft: CollectionImportDraft = CollectionImportDraft()) throws {
         let value = markup.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }
-        if let collectionID, collections.node(collectionID) == nil { throw SVGError.message("Коллекция больше не существует.") }
+        let nextCollections = try collectionDraft.resolved(in: collections)
+        if let collectionID, nextCollections.node(collectionID) == nil { throw SVGError.message("Коллекция больше не существует.") }
         let next = try tags.mergingNewTags(from: draft)
         let item = SVGItem(name: "Untitled.svg", url: nil, source: value, raw: Data(value.utf8),
                            collectionID: collectionID, tagIDs: tagIDs.intersection(next.ids))
-        try saveSnapshot(items: items + [item], tree: collections, tags: next)
+        try saveSnapshot(items: items + [item], tree: nextCollections, tags: next)
+        if collections != nextCollections { collections = nextCollections }
         tags = next; items.append(item)
         if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
         else if scope != .unfiled { scope = .filter(.all) }
@@ -610,12 +653,15 @@ final class Workspace: ObservableObject {
         tagRequest = TagWorkRequest(kind: .files(urls, destination, reassignExisting))
     }
     func performImport(_ urls: [URL], into destination: UUID?, reassignExisting: Bool,
-                       tagIDs: Set<UUID>, draft: TagTree) throws {
+                       tagIDs: Set<UUID>, draft: TagTree,
+                       collectionDraft: CollectionImportDraft = CollectionImportDraft()) throws {
         guard !urls.isEmpty, !importing else { return }
-        if let destination, collections.node(destination) == nil { throw SVGError.message("Коллекция больше не существует.") }
+        let nextCollections = try collectionDraft.resolved(in: collections)
+        if let destination, nextCollections.node(destination) == nil { throw SVGError.message("Коллекция больше не существует.") }
         let next = try tags.mergingNewTags(from: draft)
         // Commit confirmed definitions before asynchronous I/O so later edits are never overwritten.
-        try saveSnapshot(items: items, tree: collections, tags: next)
+        try saveSnapshot(items: items, tree: nextCollections, tags: next)
+        if collections != nextCollections { collections = nextCollections }
         tags = next
         importing = true
         Task {

@@ -29,6 +29,19 @@ struct AppUpdateSmoke {
         precondition(AppReleaseService.latest(all, current: version("0.9.1-beta"), includeBeta: false)?.id == 2)
         precondition(AppReleaseService.latest(all, current: version("0.9.2"), includeBeta: true) == nil)
         precondition(beta.asset(.source)?.id == 1 && beta.asset(.universal) == nil)
+        // The exact real release names published for 0.9.2.
+        let universalName = "svgoshnik-0.9.2-macOS-universal.zip"
+        let universalURL = URL(string: "https://github.com/goyongsu/svgoshnik/releases/download/v0.9.2-beta/\(universalName)")!
+        let universal = AppReleaseAsset(id: 4, name: universalName, size: 1024, browser_download_url: universalURL,
+                                        digest: "sha256:" + String(repeating: "a", count: 64), state: "uploaded")
+        let published = release(6, "v0.9.2-beta", beta: true, assets: [asset, universal])
+        let oldInstall = AppReleaseService.latest([published], current: version("0.9.1-beta"), includeBeta: true)
+        precondition(oldInstall?.asset(.source)?.name == archive)
+        precondition(oldInstall?.asset(.universal)?.name == universalName)
+        precondition(oldInstall?.asset(.universal)?.expectedSHA256 == String(repeating: "a", count: 64))
+        precondition(AppReleaseService.latest([published], current: version("0.9.1-beta"), includeBeta: false) == nil)
+        precondition(AppReleaseService.latest([published], current: version("0.9.2-beta"), includeBeta: true) == nil)
+
         precondition(!foreign.isOfficial(for: beta.tag_name) && !badDigest.isOfficial(for: beta.tag_name))
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

@@ -67,7 +67,10 @@ struct ContentView: View {
                     Divider()
                     Button("Выбранные → папка…") { workspace.export(selectedOnly: true, zip: false) }.disabled(!workspace.selection.contains(where: \.isReady))
                     Button("Выбранные → ZIP…") { workspace.export(selectedOnly: true, zip: true) }.disabled(!workspace.selection.contains(where: \.isReady))
-                } label: { Label("Экспорт", systemImage: "square.and.arrow.up") }
+                } label: {
+                    Label("Экспорт", systemImage: "square.and.arrow.up")
+                        .imageScale(.large)
+                }
                     .disabled(workspace.readyItems.isEmpty || workspace.exporting || workspace.busy)
                     .help("Экспорт готовых SVG")
             }
@@ -374,6 +377,7 @@ struct PasteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var markup = ""
     @State private var destination: UUID?
+    @State private var collectionDraft = CollectionImportDraft()
     @State private var draft: TagTree
     @State private var chosen: Set<UUID>
     @State private var error: String?
@@ -389,7 +393,7 @@ struct PasteSheet: View {
             Text("Вставьте разметку SVG из буфера обмена или редактора.").foregroundStyle(.secondary)
             TextEditor(text: $markup).font(.system(.body, design: .monospaced)).frame(minHeight: 210)
                 .border(Color(nsColor: .separatorColor))
-            CollectionDestinationPicker(workspace: workspace, selected: $destination)
+            CollectionDestinationPicker(workspace: workspace, selected: $destination, draft: $collectionDraft)
             TagSelectionEditor(tree: $draft, chosen: $chosen)
             if let error { Text(error).font(.caption).foregroundStyle(AppPalette.warning) }
             HStack {
@@ -398,7 +402,7 @@ struct PasteSheet: View {
                 Button("Отмена") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Добавить") {
                     do {
-                        try workspace.addMarkup(markup, collectionID: destination, tagIDs: chosen, draft: draft)
+                        try workspace.addMarkup(markup, collectionID: destination, tagIDs: chosen, draft: draft, collectionDraft: collectionDraft)
                         dismiss()
                     } catch { self.error = error.localizedDescription }
                 }

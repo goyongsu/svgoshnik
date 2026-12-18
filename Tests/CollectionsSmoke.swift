@@ -35,6 +35,32 @@ struct CollectionsSmoke {
         precondition(tree.node(conflicting)?.name == "Arrows")
         try tree.validate()
 
+        // A cancelled import changes no persisted collection records.
+        var collectionDraft = CollectionImportDraft()
+        let newRoot = try collectionDraft.create(name: "New import", parentID: nil, in: tree)
+        let newChild = try collectionDraft.create(name: "Nested", parentID: newRoot, in: tree)
+        precondition(tree.node(newRoot) == nil && tree.node(newChild) == nil)
+        let createdTree = try collectionDraft.resolved(in: tree)
+        precondition(createdTree.path(newChild) == "New import / Nested")
+        var concurrentlyEdited = tree
+        let unrelated = try concurrentlyEdited.create(name: "Other", parentID: nil)
+        let mergedCollections = try collectionDraft.resolved(in: concurrentlyEdited)
+        precondition(mergedCollections.node(unrelated) != nil && mergedCollections.node(newChild) != nil)
+        _ = try concurrentlyEdited.create(name: "New import", parentID: nil)
+        do {
+            _ = try collectionDraft.resolved(in: concurrentlyEdited)
+            fatalError("Duplicate collection name accepted")
+        } catch is CollectionError {}
+        var nestedDraft = CollectionImportDraft()
+        _ = try nestedDraft.create(name: "New nested", parentID: root, in: tree)
+        var deletedParent = tree
+        deletedParent.remove(root)
+        do {
+            _ = try nestedDraft.resolved(in: deletedParent)
+            fatalError("Deleted parent resurrected")
+        } catch is CollectionError {}
+        precondition(deletedParent.node(root) == nil)
+
         let raw = Data("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".utf8)
         let stored = SavedSVG(id: UUID(), name: "test.svg", url: nil, raw: raw, collectionID: leaf)
         let snapshot = LibrarySnapshot(tree: tree, files: [stored])

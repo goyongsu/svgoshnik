@@ -139,6 +139,31 @@ struct CollectionTree: Codable, Equatable {
     }
 }
 
+/// Import dialogs stage new collections until the user actually confirms.
+/// Merge only the new records onto the current tree, never resurrect or
+/// overwrite existing collections that may have changed in another workflow.
+struct CollectionImportDraft: Equatable {
+    private(set) var pending: [SVGCollection] = []
+
+    func resolved(in current: CollectionTree) throws -> CollectionTree {
+        guard !pending.isEmpty else { return current }
+        var result = current
+        for collection in pending {
+            try result.create(name: collection.name, parentID: collection.parentID, id: collection.id)
+        }
+        try result.validate()
+        return result
+    }
+
+    mutating func create(name: String, parentID: UUID?, in current: CollectionTree) throws -> UUID {
+        var tree = try resolved(in: current)
+        let id = try tree.create(name: name, parentID: parentID)
+        guard let record = tree.node(id) else { throw CollectionError.message("Не удалось создать коллекцию.") }
+        pending.append(record)
+        return id
+    }
+}
+
 struct SavedSVG: Codable, Equatable {
     let id: UUID
     let name: String

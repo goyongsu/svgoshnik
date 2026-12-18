@@ -1,6 +1,6 @@
 # svgoshnik
 
-**0.9.1 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+**0.9.2 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
 
 A native macOS batch SVG optimizer and local icon library for designers and developers.
 
@@ -11,7 +11,7 @@ A native macOS batch SVG optimizer and local icon library for designers and deve
 - Optional Noun Project search with your own API credentials and applicable licensing terms.
 - In-app SVGO update checking and history.
 - Separate application update center with GitHub release notes, beta/stable channels and manual archive downloads.
-- Cached thumbnails with one shared renderer for smoother scrolling.
+- Cached thumbnails, adaptive checker contrast, immediate selection and inline creation of nested collections when importing.
 
 ## Build locally (recommended)
 

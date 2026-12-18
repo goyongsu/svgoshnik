@@ -15,6 +15,7 @@ jobs:
       - run: node Tests/engine.test.cjs
       - run: node Tests/interactions.test.cjs
       - run: node Tests/appearance.test.cjs
+      - run: node Tests/preview-adaptive.test.cjs
       - run: swift Tests/JavaScriptCoreSmoke.swift
       - run: bash Scripts/test-collections.sh
       - run: bash Scripts/test-engine-update.sh
@@ -27,4 +28,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: svgoshnik-macOS-universal
-          path: build/svgoshnik-0.9.1-macOS-universal.zip
+          path: build/svgoshnik-0.9.2-macOS-universal.zip

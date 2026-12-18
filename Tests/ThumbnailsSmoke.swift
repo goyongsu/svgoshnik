@@ -37,6 +37,22 @@ struct ThumbnailsSmoke {
             precondition(image != nil)
         }
         precondition(renderer.renders == count && count == 25, "Scrolling back should reuse bitmaps")
-        print("PASS: 25 thumbnails, alpha/aspect ratio, repeated access uses cache; \(Date().timeIntervalSince(started))s")
+        let fixtures: [(String, Bool)] = [
+            ("<rect width='12' height='12' fill='white'/>", true),
+            ("<rect width='12' height='12' fill='#171717'/>", false),
+            ("<style>.light{fill:#fff}</style><circle class='light' cx='12' cy='12' r='8'/>", true),
+            ("<defs><linearGradient id='g'><stop stop-color='#fff'/><stop offset='1' stop-color='#eee'/></linearGradient></defs><rect width='24' height='24' fill='url(#g)'/>", true),
+            ("<rect width='24' height='24' fill='white' opacity='0'/>", false),
+            ("<rect width='12' height='24' fill='white'/><rect x='12' width='12' height='24' fill='black'/>", false),
+            ("<rect width='12' height='12' fill='white' opacity='.35'/>", true)
+        ]
+        for (markup, expected) in fixtures {
+            let key = SVGThumbnailKey(source: "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'>\(markup)</svg>", pixels: 128)
+            guard let result = await renderer.result(for: key) else { fatalError("Adaptive preview missing") }
+            precondition(result.prefersDarkCanvas == expected, "Wrong canvas classification: \(markup)")
+            let cached = renderer.cachedResult(key)
+            precondition(cached?.prefersDarkCanvas == expected && cached === result, "Classification must share bitmap cache")
+        }
+        print("PASS: 25 thumbnails, alpha/aspect ratio, repeated access uses cache, adaptive checker fixtures; \(Date().timeIntervalSince(started))s")
     }
 }

@@ -1,9 +1,27 @@
 import Foundation
+import CoreGraphics
 import JavaScriptCore
 
 @main
 struct InteractionsSmoke {
     static func main() throws {
+        var clicks = GalleryClickTracker()
+        let a = UUID(), b = UUID()
+        let origin = CGPoint(x: 10, y: 10)
+        func record(_ id: UUID, _ time: TimeInterval, _ position: CGPoint = CGPoint(x: 10, y: 10), modified: Bool = false) -> Bool {
+            clicks.record(id: id, time: time, position: position, interval: 0.5, modified: modified)
+        }
+        precondition(!record(a, 1)) // immediate selection
+        precondition(record(a, 1.2)) // second click opens detail
+        precondition(!record(a, 2))
+        precondition(!record(b, 2.1)) // different card
+        precondition(!record(b, 2.2, CGPoint(x: 50, y: 10))) // moved pointer
+        precondition(!record(b, 2.3, modified: true)) // Cmd/Shift never open detail
+        precondition(!record(b, 2.4))
+        precondition(!record(b, 3.1)) // outside system click interval
+        clicks.reset()
+        precondition(!record(a, 3.2, origin))
+        print("PASS: immediate click, double click, modifier/position/time disambiguation")
         let data = try Data(contentsOf: URL(fileURLWithPath: "SVGoshnik/Resources/plugins.json"))
         let catalog = try JSONDecoder().decode(PluginCatalog.Catalog.self, from: data)
         let rules = catalog.interactions ?? []

@@ -192,13 +192,67 @@ struct TagSelectionEditor: View {
 struct CollectionDestinationPicker: View {
     @ObservedObject var workspace: Workspace
     @Binding var selected: UUID?
+    @Binding var draft: CollectionImportDraft
+    @State private var creating = false
+    @State private var name = ""
+    @State private var parent: UUID?
+    @State private var error: String?
+    @FocusState private var nameFocused: Bool
+
+    private var tree: CollectionTree {
+        (try? draft.resolved(in: workspace.collections)) ?? workspace.collections
+    }
+
     var body: some View {
-        Picker("Коллекция", selection: $selected) {
-            Text("Без коллекции").tag(nil as UUID?)
-            ForEach(workspace.allCollectionRows) { row in
-                Text(verbatim: workspace.collections.path(row.id)).tag(Optional(row.id))
+        let visibleTree = tree
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Picker("Коллекция", selection: $selected) {
+                    Text("Без коллекции").tag(nil as UUID?)
+                    ForEach(visibleTree.rows()) { row in
+                        Text(verbatim: visibleTree.path(row.id)).tag(Optional(row.id))
+                    }
+                }
+                Button {
+                    if creating { creating = false; error = nil }
+                    else { name = ""; parent = nil; error = nil; creating = true }
+                } label: {
+                    Image(systemName: creating ? "xmark.circle" : "folder.badge.plus")
+                }
+                .help(creating ? "Отменить создание коллекции" : "Создать новую коллекцию")
+                .accessibilityLabel(creating ? "Отменить создание коллекции" : "Новая коллекция")
+            }
+            if creating {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Новая коллекция").font(.subheadline.weight(.medium))
+                    TextField("Название", text: $name)
+                        .focused($nameFocused)
+                        .onAppear { nameFocused = true }
+                        .onSubmit { create() }
+                    Picker("Вложить в", selection: $parent) {
+                        Text("На верхнем уровне").tag(nil as UUID?)
+                        ForEach(visibleTree.rows()) { row in
+                            Text(verbatim: visibleTree.path(row.id)).tag(Optional(row.id))
+                        }
+                    }
+                    if let error { Text(error).font(.caption).foregroundStyle(AppPalette.warning).fixedSize(horizontal: false, vertical: true) }
+                    HStack {
+                        Spacer()
+                        Button("Создать и выбрать") { create() }
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    Text("Коллекция сохранится при подтверждении добавления SVG.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
             }
         }
+    }
+
+    private func create() {
+        do {
+            selected = try draft.create(name: name, parentID: parent, in: workspace.collections)
+            creating = false; name = ""; parent = nil; error = nil
+        } catch { self.error = error.localizedDescription }
     }
 }
 
@@ -263,6 +317,7 @@ private struct TagAssignmentSheet: View {
     @State private var draft: TagTree
     @State private var chosen: Set<UUID>
     @State private var destination: UUID?
+    @State private var collectionDraft = CollectionImportDraft()
     @State private var error: String?
 
     init(workspace: Workspace, request: TagWorkRequest) {
@@ -316,7 +371,7 @@ private struct TagAssignmentSheet: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             case .definition: EmptyView()
             }
-            if chooseCollection { CollectionDestinationPicker(workspace: workspace, selected: $destination) }
+            if chooseCollection { CollectionDestinationPicker(workspace: workspace, selected: $destination, draft: $collectionDraft) }
             TagSelectionEditor(tree: $draft, chosen: $chosen, partial: partial)
             if let error { Text(error).font(.caption).foregroundStyle(AppPalette.warning).fixedSize(horizontal: false, vertical: true) }
             HStack {
@@ -331,12 +386,12 @@ private struct TagAssignmentSheet: View {
             switch request.kind {
             case .files(let urls, let initial, let reassign):
                 try workspace.performImport(urls, into: destination, reassignExisting: reassign || initial != destination,
-                                            tagIDs: chosen, draft: draft)
+                                            tagIDs: chosen, draft: draft, collectionDraft: collectionDraft)
             case .assign(let ids, _):
                 try workspace.applyTagAssignment(ids: ids, original: original, chosen: chosen, draft: draft)
             case .move(let ids, _):
                 try workspace.applyTagAssignment(ids: ids, original: original, chosen: chosen, draft: draft,
-                                                 move: true, collectionID: destination)
+                                                 move: true, collectionID: destination, collectionDraft: collectionDraft)
             case .definition: return
             }
             dismiss()
