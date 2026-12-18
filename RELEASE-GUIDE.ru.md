@@ -35,7 +35,7 @@
 
 ## Собери релиз
 
-В репозитории включён workflow **Build macOS**. После push в main он запустится автоматически. Или Actions → Build macOS → Run workflow → main → Run workflow. Дождись успешного выполнения всех шагов. Внизу страницы запуска будет артефакт **svgoshnik-macOS-universal**. Скачай его и распакуй внешний ZIP: внутри `svgoshnik-0.9.0-macOS-universal.zip`. Проверь запуск на Mac; по возможности тестируй и Intel, и Apple Silicon.
+В репозитории включён workflow **Build macOS**. После push в main он запустится автоматически. Или Actions → Build macOS → Run workflow → main → Run workflow. Дождись успешного выполнения всех шагов. Внизу страницы запуска будет артефакт **svgoshnik-macOS-universal**. Скачай его и распакуй внешний ZIP: внутри `svgoshnik-0.9.0-macOS-universal.zip`. Внутри universal ZIP должны быть svgoshnik.app и BEFORE-INSTALLING.txt. Проверь запуск и внешний вид на Mac; по возможности тестируй и Intel, и Apple Silicon. Для актуального нативного оформления CI собирается с macOS 26 SDK или новее.
 
 Альтернатива: на своём Mac в папке проекта выполни `bash Scripts/build.sh`. Архив появится в build/. Локальную сборку только для своего Mac можно делать с `bash Build.command`.
 

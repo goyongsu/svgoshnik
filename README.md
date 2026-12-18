@@ -31,8 +31,10 @@
 
 ## Как установить
 
+> **Рекомендуем скачивать архив исходников и собирать приложение локально на своём Mac.** Готовый универсальный ZIP в Releases — дополнительный вариант: он подписан ad-hoc, но не нотариально заверен Apple и может вызвать предупреждение Gatekeeper. Не отключайте системную защиту.
+
 1. Установите полный [Xcode](https://apps.apple.com/app/xcode/id497799835) и один раз запустите его.
-2. Скачайте исходники из [Releases](https://github.com/goyongsu/svgoshnik/releases) (или Code → Download ZIP) и распакуйте их.
+2. Скачайте архив `svgoshnik-0.9.0-beta-source.zip` из [Releases](https://github.com/goyongsu/svgoshnik/releases) (или Code → Download ZIP) и распакуйте их.
 3. Откройте Терминал, введите `cd ` (с пробелом), перетащите папку проекта в окно и нажмите Enter.
 4. Выполните:
 

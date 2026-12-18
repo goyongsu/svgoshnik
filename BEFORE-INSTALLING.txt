@@ -1,0 +1,39 @@
+SVGOSHNIK 0.9.0 BETA
+ПЕРЕД УСТАНОВКОЙ / BEFORE INSTALLING
+
+Рекомендуемый способ — собрать приложение из исходников на своём Mac.
+
+1. Перейдите на официальный сайт проекта:
+   https://goyongsu.github.io/svgoshnik/install.html
+2. Скачайте архив исходников svgoshnik-0.9.0-beta-source.zip
+   со страницы https://github.com/goyongsu/svgoshnik/releases
+3. Установите полный Xcode, один раз откройте его и выберите
+   Xcode → Settings → Locations → Command Line Tools.
+4. Распакуйте исходники, откройте Терминал в папке проекта
+   и выполните:
+      bash Build.command
+5. Приложение соберётся, проверит локальную подпись и откроется.
+   Файл: build/svgoshnik.app
+
+Готовый universal-билд приложен для удобства. Он подписан ad-hoc,
+но не имеет сертификата Developer ID и нотариального заверения Apple.
+Поэтому при скачивании macOS может показать предупреждение Gatekeeper.
+Это не означает, что Apple проверила приложение на вредоносный код.
+Не отключайте системную защиту. Предпочтительна локальная сборка
+из проверенных исходников. Платный Apple Developer, Node.js, npm
+и Homebrew для обычной локальной сборки не требуются.
+
+macOS 14+ · Apple Silicon / Intel · SVGO 4.1.0 · MIT
+
+ENGLISH
+
+Recommended: download the source archive from
+https://github.com/goyongsu/svgoshnik/releases
+and build locally using full Xcode and "bash Build.command".
+See https://goyongsu.github.io/svgoshnik/install.html
+
+The included universal app is ad-hoc signed, not Developer ID signed
+or notarized by Apple. Gatekeeper may warn when opening a downloaded
+binary. Do not disable system security. Local compilation from
+reviewed sources is recommended. No paid developer account, Node.js,
+npm or Homebrew is required for a normal local build.

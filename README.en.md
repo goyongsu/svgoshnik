@@ -11,7 +11,9 @@ A native macOS batch SVG optimizer and local icon library for designers and deve
 - Optional Noun Project search with your own API credentials and applicable licensing terms.
 - In-app SVGO update checking and history.
 
-## Build locally
+## Build locally (recommended)
+
+Download the release source archive and compile on your own Mac. The optional prebuilt universal ZIP is ad-hoc signed, not Developer ID signed or notarized by Apple; Gatekeeper may warn. Do not disable system security.
 
 Install and open the full Xcode app, select its Command Line Tools in **Xcode → Settings → Locations**, download/extract the source ZIP, and open Terminal in the extracted folder containing `SVGoshnik.xcodeproj`. Run:
 
