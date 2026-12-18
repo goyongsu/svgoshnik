@@ -33,6 +33,8 @@ struct SVGoshnikApp: App {
                 Button("Добавить SVG…") { workspace.openFiles() }.keyboardShortcut("o")
                 Button("Вставить SVG-код…") { workspace.pastePresented = true }.keyboardShortcut("v", modifiers: [.command, .shift])
                 Divider()
+                Button("Экспортировать выбранные в папку…") { workspace.export(selectedOnly: true, zip: false) }
+                    .disabled(!workspace.selection.contains(where: \.isReady) || workspace.busy || workspace.exporting)
                 Button("Экспортировать все…") { workspace.export(selectedOnly: false, zip: false) }
                     .keyboardShortcut("e").disabled(workspace.readyItems.isEmpty || workspace.busy || workspace.exporting)
                 Button("Экспортировать все в ZIP…") { workspace.export(selectedOnly: false, zip: true) }

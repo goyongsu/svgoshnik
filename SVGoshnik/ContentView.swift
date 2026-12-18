@@ -54,25 +54,46 @@ struct ContentView: View {
                 } label: { Label("Просмотр", systemImage: "eye") }.disabled(workspace.selection.isEmpty).help("Подробный просмотр (⌘Y)")
             }
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Все готовые → папка…") { workspace.export(selectedOnly: false, zip: false) }
-                    Button("Все готовые → ZIP…") { workspace.export(selectedOnly: false, zip: true) }
-                    if let id = workspace.activeCollection {
-                        Divider()
-                        Button("Коллекция → папка…") { workspace.export(selectedOnly: false, zip: false, collectionID: id) }
-                            .disabled(!workspace.scopedItems.contains(where: \.isReady))
-                        Button("Коллекция → ZIP…") { workspace.export(selectedOnly: false, zip: true, collectionID: id) }
-                            .disabled(!workspace.scopedItems.contains(where: \.isReady))
+                // A native split control: each segment has its own action,
+                // accessibility label and enabled state. The system draws the group.
+                ControlGroup {
+                    Button {
+                        workspace.export(selectedOnly: true, zip: false)
+                    } label: {
+                        Label("Экспорт выбранных в папку", systemImage: "square.and.arrow.up")
+                            .labelStyle(.iconOnly)
+                            .imageScale(.large)
+                            .padding(.horizontal, 4)
                     }
-                    Divider()
-                    Button("Выбранные → папка…") { workspace.export(selectedOnly: true, zip: false) }.disabled(!workspace.selection.contains(where: \.isReady))
-                    Button("Выбранные → ZIP…") { workspace.export(selectedOnly: true, zip: true) }.disabled(!workspace.selection.contains(where: \.isReady))
+                    .disabled(!workspace.selection.contains(where: \.isReady))
+                    .help("Экспорт выбранных готовых SVG в папку…")
+                    .accessibilityLabel("Экспорт выбранных SVG в папку")
+                    Menu {
+                        Button("Все готовые → папка…") { workspace.export(selectedOnly: false, zip: false) }
+                        Button("Все готовые → ZIP…") { workspace.export(selectedOnly: false, zip: true) }
+                        if let id = workspace.activeCollection {
+                            Divider()
+                            Button("Коллекция → папка…") { workspace.export(selectedOnly: false, zip: false, collectionID: id) }
+                                .disabled(!workspace.scopedItems.contains(where: \.isReady))
+                            Button("Коллекция → ZIP…") { workspace.export(selectedOnly: false, zip: true, collectionID: id) }
+                                .disabled(!workspace.scopedItems.contains(where: \.isReady))
+                        }
+                        Divider()
+                        Button("Выбранные → папка…") { workspace.export(selectedOnly: true, zip: false) }.disabled(!workspace.selection.contains(where: \.isReady))
+                        Button("Выбранные → ZIP…") { workspace.export(selectedOnly: true, zip: true) }.disabled(!workspace.selection.contains(where: \.isReady))
+                    } label: {
+                        Label("Варианты экспорта", systemImage: "chevron.down")
+                            .labelStyle(.iconOnly)
+                            .imageScale(.small)
+                    }
+                    // The segment already has an explicit down-chevron.
+                    .menuIndicator(.hidden)
+                    .help("Все варианты экспорта SVG")
+                    .accessibilityLabel("Варианты экспорта")
                 } label: {
                     Label("Экспорт", systemImage: "square.and.arrow.up")
-                        .imageScale(.large)
                 }
-                    .disabled(workspace.readyItems.isEmpty || workspace.exporting || workspace.busy)
-                    .help("Экспорт готовых SVG")
+                .disabled(workspace.readyItems.isEmpty || workspace.exporting || workspace.busy)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { showInspector.toggle() } label: { Label("Инспектор", systemImage: "sidebar.right") }
@@ -117,6 +138,8 @@ struct ContentView: View {
                 GalleryView(workspace: workspace, mode: $mode, tileSize: $tileSize, background: $background,
                             showOriginal: showOriginal, gzip: gzip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Constrain the gallery to its allocated split-view column.
+                    .clipped()
                 if showInspector {
                     Color(nsColor: .separatorColor)
                         .frame(width: 1)
@@ -249,10 +272,9 @@ struct ContentView: View {
                     }
                 }
             }
+            // NavigationSplitView supplies the native translucent sidebar.
+            // Keep gallery selection clipping in the detail pane instead.
             .listStyle(.sidebar)
-            // Prevent the vibrancy material from sampling the selected gallery rows.
-            .scrollContentBackground(.hidden)
-            .background(Color(nsColor: .windowBackgroundColor))
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 AppUpdateLauncher(updater: appUpdater)
@@ -271,8 +293,6 @@ struct ContentView: View {
                     .buttonStyle(.plain).disabled(workspace.items.isEmpty || workspace.importing)
             }.font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading).padding(14)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
-        .clipped()
     }
 
     @ViewBuilder private func tagRow(_ row: CollectionRow) -> some View {

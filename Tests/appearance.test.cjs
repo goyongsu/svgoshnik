@@ -56,6 +56,22 @@ for(const name of [...tags.map(t=>'Tag'+t+'Ink'),'StatusSuccess','StatusWarning'
         }
     }
 }
+// Inspector surface has its own neutral colors in all appearance variants.
+const inspector=colors('InspectorSurface');
+for(const mode of modes) {
+    const isDark=mode.startsWith('dark');
+    const bg=inspector[mode];
+    assert.ok(contrast(bg,isDark?[1,1,1]:[0,0,0])>=7,'inspector primary text contrast');
+    for(const name of ['StatusSuccess','StatusWarning','StatusError']) {
+        assert.ok(contrast(colors(name)[mode],bg)>=4.5,name+' contrast on inspector '+mode);
+    }
+    assert.ok(Math.max(...bg)-Math.min(...bg)<0.02,'neutral inspector surface');
+}
+const toolbar=fs.readFileSync(path.join(__dirname,'../SVGoshnik/ContentView.swift'),'utf8');
+assert.ok(toolbar.includes('ControlGroup {') && toolbar.includes('.menuIndicator(.hidden)'),'split export group with exactly one chevron');
+assert.ok(toolbar.includes('workspace.export(selectedOnly: true, zip: false)'),'primary export is selected SVGs to folder');
+const sidebar=toolbar.slice(toolbar.indexOf('private var sidebar:'),toolbar.indexOf('private func tagRow'));
+assert.ok(!sidebar.includes('.scrollContentBackground(.hidden)') && !sidebar.includes('.background(Color(nsColor: .windowBackgroundColor))'),'restore native sidebar material');
 const models=fs.readFileSync(path.join(__dirname,'../SVGoshnik/Models.swift'),'utf8');
 const colorsUsed = [...models.matchAll(/conic-gradient\(#([0-9a-f]{6}|[0-9a-f]{3}) 25%,#([0-9a-f]{6}|[0-9a-f]{3})/gi)].map(m=>[m[1],m[2]]);
 assert.equal(colorsUsed.length,2,'two chessboard palettes');

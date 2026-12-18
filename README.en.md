@@ -1,6 +1,8 @@
 # svgoshnik
 
-**0.9.3 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+**0.9.4 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+
+The split export control opens a folder picker for selected, ready SVGs; its arrow opens all export options.
 
 Library pagination: 15, 25 (default), 50, 100 or 150 SVGs per page; Cmd+A selects the current page in both grid and list views.
 

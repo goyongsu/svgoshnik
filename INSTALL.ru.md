@@ -1,6 +1,6 @@
 # Как установить svgoshnik на Mac
 
-Версия 0.9.3 Beta. Подходит для Apple Silicon (M-серия) и Intel с macOS 14 Sonoma или новее. Для сборки понадобится полный Xcode. Рекомендуем скачивать именно архив исходников и собирать приложение локально на своём Mac. Платный Apple Developer не требуется, а системная защита не отключается.
+Версия 0.9.4 Beta. Подходит для Apple Silicon (M-серия) и Intel с macOS 14 Sonoma или новее. Для сборки понадобится полный Xcode. Рекомендуем скачивать именно архив исходников и собирать приложение локально на своём Mac. Платный Apple Developer не требуется, а системная защита не отключается.
 
 > Готовый universal ZIP — дополнительный вариант. Он подписан ad-hoc, но не имеет подписи Developer ID и нотариального заверения Apple, поэтому macOS может показать предупреждение Gatekeeper. Предпочтительнее локальная сборка из проверенных исходников.
 
@@ -14,7 +14,7 @@
 
 ## 2. Скачайте исходники
 
-На [странице релизов](https://github.com/goyongsu/svgoshnik/releases) скачайте `svgoshnik-0.9.3-beta-source.zip` (архив исходников) или на [странице проекта](https://github.com/goyongsu/svgoshnik) выберите **Code → Download ZIP**. Распакуйте ZIP двойным щелчком. Найдите папку, в которой лежат `Build.command` и `SVGoshnik.xcodeproj`.
+На [странице релизов](https://github.com/goyongsu/svgoshnik/releases) скачайте `svgoshnik-0.9.4-beta-source.zip` (архив исходников) или на [странице проекта](https://github.com/goyongsu/svgoshnik) выберите **Code → Download ZIP**. Распакуйте ZIP двойным щелчком. Найдите папку, в которой лежат `Build.command` и `SVGoshnik.xcodeproj`.
 
 ## 3. Соберите приложение
 

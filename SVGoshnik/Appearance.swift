@@ -74,6 +74,7 @@ enum AppPalette {
     static let manualFill = Color("OriginManualFill")
     static let nounCanvas = Color("NounCanvas")
     static let nounCanvasInk = Color("NounCanvasInk")
+    static let inspectorSurface = Color("InspectorSurface")
 }
 
 extension TagColor {

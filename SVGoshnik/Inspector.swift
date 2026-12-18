@@ -836,6 +836,7 @@ struct InspectorView: View {
                         .help("Восстановить стандартный набор плагинов, точность 3/5, компактный SVG, один проход и сравнение gzip.")
                 }.padding(14)
             }
+            .scrollContentBackground(.hidden)
             Divider()
             HStack {
                 Circle().fill(!engineUpdater.loaded ? Color.secondary : (engineUpdater.ready && engineUpdater.warning == nil ? AppPalette.success : AppPalette.warning))
@@ -853,7 +854,7 @@ struct InspectorView: View {
                     Image(systemName: "questionmark.circle").font(.system(size: 13))
                 }.help("Документация SVGO").accessibilityLabel("Документация SVGO")
             }.foregroundStyle(.secondary).padding(.horizontal, 12).frame(height: PanelLayout.footerHeight)
-        }.background(Color(nsColor: .windowBackgroundColor))
+        }.background(AppPalette.inspectorSurface)
     }
 
     private func withCompatibility(_ content: SettingHelp, key: String?) -> SettingHelp {
