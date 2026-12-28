@@ -48,18 +48,24 @@ struct SVGoshnikApp: App {
                 }
             }
             CommandMenu("Оптимизация") {
-                Button("Оптимизировать все") { workspace.restart() }.keyboardShortcut("r").disabled(workspace.items.isEmpty)
+                Button("Оптимизировать все") { workspace.restart() }.keyboardShortcut("r").disabled(workspace.items.isEmpty || workspace.busy)
+                Button("Оптимизировать выбранные") { workspace.optimizeSelection() }
+                    .disabled(workspace.selected.isEmpty || workspace.busy)
                 Button("Остановить очередь") { workspace.stop() }.disabled(!workspace.busy)
                 Divider()
                 Button("Настройки по умолчанию") { workspace.settings = OptimizationSettings() }
             }
             CommandMenu("Файлы") {
                 Button("Выбрать всё на странице (⌘A)") { workspace.selectAll() }
-                    .keyboardShortcut("a", modifiers: [.command, .shift])
                     .disabled(workspace.scope == .nounSearch || workspace.pageItems.isEmpty)
+                Button("Выбрать все результаты") { workspace.selectAllResults() }
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+                    .disabled(workspace.scope == .nounSearch || workspace.visible.isEmpty)
+                Button("Снять выделение") { workspace.clearSelection() }
+                    .disabled(workspace.selected.isEmpty)
                 Button("Подробный просмотр") {
-                    if let item = workspace.selection.first { workspace.openDetail(item.id) }
-                }.keyboardShortcut("y", modifiers: [.command]).disabled(workspace.selection.isEmpty)
+                    if let item = workspace.focused { workspace.openDetail(item.id) }
+                }.keyboardShortcut("y", modifiers: [.command]).disabled(workspace.focused == nil)
                 Button("Полноэкранный просмотр") { workspace.requestFullPreview() }
                     .disabled(workspace.focused == nil)
                 Button("Теги выбранных SVG…") { workspace.requestTagEdit(workspace.selected) }

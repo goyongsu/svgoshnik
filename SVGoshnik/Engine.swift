@@ -32,11 +32,12 @@ final class SVGEngine: @unchecked Sendable {
         }
     }
 
-    func optimize(source: String, raw: Data, settings: OptimizationSettings) async throws -> EngineOutput {
+    func optimize(source: String, raw: Data, settings: OptimizationSettings) async throws -> (output: EngineOutput, version: String) {
         try await onQueue {
             self.prepare()
             guard let context = self.context else { throw SVGError.message(self.warning ?? "Движок недоступен.") }
-            return try self.run(context, source, raw: raw, settings: settings)
+            let output = try self.run(context, source, raw: raw, settings: settings)
+            return (output, self.state.active?.version ?? Self.bundledVersion)
         }
     }
 

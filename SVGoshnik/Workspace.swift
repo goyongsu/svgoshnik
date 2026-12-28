@@ -17,6 +17,7 @@ struct TagWorkRequest: Identifiable {
 final class Workspace: ObservableObject {
     @Published var items: [SVGItem] = [] { didSet { invalidateGallery(); reconcilePageSelection() } }
     @Published var selected = Set<UUID>()
+    private var selectionSpansPages = false
     @Published var scope: SidebarSelection = .filter(.all) {
         didSet {
             if scope != oldValue {
@@ -34,6 +35,9 @@ final class Workspace: ObservableObject {
     @Published var collapsedTags: Set<UUID> = []
     @Published var tagRequest: TagWorkRequest?
     private let libraryURL = LocalLibraryStore.defaultURL
+    private let optimizationCache = OptimizationCache(libraryURL: LocalLibraryStore.defaultURL)
+    private var optimizationQueue = OptimizationQueue()
+    private var queuedSettings: [UUID: OptimizationSettings] = [:]
     private var storageBlocked = false
     static let dragType = "app.svgoshnik.svg-selection"
 
@@ -55,7 +59,7 @@ final class Workspace: ObservableObject {
         }
     }
     @Published var settings = OptimizationSettings.saved() {
-        didSet { if settings != oldValue { settings.save(); restart(delay: true) } }
+        didSet { if settings != oldValue { settings.save() } }
     }
     @Published private(set) var optimizationProfiles = OptimizationProfiles()
     @Published private(set) var activeProfileID: UUID? = UserDefaults.standard.string(forKey: "optimizer.activeProfile.v1").flatMap { UUID(uuidString: $0) }
@@ -84,12 +88,26 @@ final class Workspace: ObservableObject {
             let snapshot = try LocalLibraryStore.load(from: libraryURL)
             collections = snapshot.tree
             tags = snapshot.tags ?? TagTree()
+            var unreadableCache = false
             items = snapshot.files.compactMap { file in
                 guard let source = SVGText.decode(file.raw) else { return nil }
-                return SVGItem(id: file.id, name: file.name, url: file.url, source: source,
-                               raw: file.raw, collectionID: file.collectionID, noun: file.noun, tagIDs: file.tagIDs ?? [])
+                var item = SVGItem(id: file.id, name: file.name, url: file.url, source: source,
+                                   raw: file.raw, collectionID: file.collectionID, noun: file.noun, tagIDs: file.tagIDs ?? [])
+                do {
+                    if let record = try optimizationCache.load(id: file.id, raw: file.raw) {
+                        item.output = record.output
+                        item.message = record.message
+                        item.optimizedWithSettings = record.settingsKey
+                        item.optimizedWithEngine = record.engineVersion
+                        item.autoQueued = record.status == .queued
+                        item.state = record.status == .ready ? .ready : (record.status == .failed ? .failed : .pending)
+                    }
+                } catch { unreadableCache = true }
+                return item
             }
-            if !items.isEmpty { restart() }
+            if unreadableCache { alert = "Часть кэша оптимизации не удалось прочитать. Оригиналы сохранены; запустите оптимизацию вручную." }
+            // Only interrupted NEW imports resume. Legacy and completed files are never queued on opening.
+            enqueueOptimization(items.filter(\.autoQueued).map(\.id))
         } catch {
             // Never replace an unreadable library with a new empty snapshot.
             storageBlocked = true
@@ -255,7 +273,7 @@ final class Workspace: ObservableObject {
     private func trimSelection() {
         guard !selected.isEmpty || detailID != nil || anchor != nil else { return }
         let ids = Set(pageItems.map(\.id))
-        let next = selected.intersection(ids)
+        let next = GallerySelection.reconciled(selected, pageIDs: ids, allIDs: selectionSpansPages ? Set(visible.map(\.id)) : ids, acrossPages: selectionSpansPages)
         if selected != next { selected = next }
         if let detailID, !ids.contains(detailID) { self.detailID = nil }
         if let anchor, !ids.contains(anchor) { self.anchor = nil }
@@ -332,7 +350,7 @@ final class Workspace: ObservableObject {
             if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
             else { scope = .unfiled }
             search = ""; clearTagFilters()
-            selectOnPage(ids)
+            selectMatchingIDs(ids)
         } else { trimSelection() }
     }
     var collectionRows: [CollectionRow] { collections.rows(collapsed: collapsedCollections) }
@@ -363,7 +381,7 @@ final class Workspace: ObservableObject {
         let next = GalleryPagination(total: visible.count, size: galleryPageSize, page: page).page
         guard galleryPage != next else { return }
         galleryPage = next
-        clearSelection()
+        if selectionSpansPages { trimSelection() } else { clearSelection() }
     }
     func setGalleryPageSize(_ size: Int) {
         let next = GalleryPagination.normalizedSize(size)
@@ -381,7 +399,10 @@ final class Workspace: ObservableObject {
         // when there is no selection or later page to validate.
         if galleryPage != 0 {
             let next = pagination.page
-            if galleryPage != next { galleryPage = next; clearSelection() }
+            if galleryPage != next {
+                galleryPage = next
+                if !selectionSpansPages { clearSelection() }
+            }
         }
         trimSelection()
     }
@@ -391,6 +412,7 @@ final class Workspace: ObservableObject {
         }
     }
     private func selectOnPage(_ ids: Set<UUID>) {
+        selectionSpansPages = false
         if let first = visible.first(where: { ids.contains($0.id) }) {
             showPage(containing: first.id)
         }
@@ -398,6 +420,14 @@ final class Workspace: ObservableObject {
         selected = Set(onPage.map(\.id))
         detailID = onPage.first?.id
         anchor = detailID
+    }
+    private func selectMatchingIDs(_ ids: Set<UUID>) {
+        selectOnPage(ids)
+        let matching = Set(visible.map(\.id)).intersection(ids)
+        if matching.count > selected.count {
+            selectionSpansPages = true
+            selected = matching
+        }
     }
     private func computeVisible() -> [SVGItem] {
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -463,7 +493,7 @@ final class Workspace: ObservableObject {
         if collections != nextCollections { collections = nextCollections }
         tags = next
         items.append(item)
-        restart()
+        enqueueNew([item.id])
         return item
     }
 
@@ -611,6 +641,7 @@ final class Workspace: ObservableObject {
         return displayed.first(where: { selected.contains($0.id) })
     }
     func clearSelection() {
+        selectionSpansPages = false
         if !selected.isEmpty { selected.removeAll() }
         if detailID != nil { detailID = nil }
         anchor = nil
@@ -642,7 +673,7 @@ final class Workspace: ObservableObject {
         } else if modifiers.contains(.command) {
             if next.contains(id) { next.remove(id) } else { next.insert(id) }
             anchor = id
-        } else { next = [id]; anchor = id }
+        } else { next = [id]; anchor = id; selectionSpansPages = false }
         let nextDetail = next.contains(id) ? id : (
             detailID.flatMap { next.contains($0) ? $0 : nil } ??
             displayed.first(where: { next.contains($0.id) })?.id
@@ -651,24 +682,48 @@ final class Workspace: ObservableObject {
         if detailID != nextDetail { detailID = nextDetail }
     }
     func selectAll() {
+        selectionSpansPages = false
         let displayed = pageItems
         let next = Set(displayed.map(\.id))
         if selected != next { selected = next }
         if detailID.map({ next.contains($0) }) != true { detailID = displayed.first?.id }
         if anchor.map({ next.contains($0) }) != true { anchor = detailID }
     }
+    func selectAllResults() {
+        guard scope != .nounSearch else { return }
+        selectionSpansPages = true
+        selected = GallerySelection.all(visible.map(\.id))
+        detailID = pageItems.first?.id
+        anchor = detailID
+    }
+    var selectionOutsidePage: Int {
+        selected.count - pageItems.filter { selected.contains($0.id) }.count
+    }
     func openDetail(_ id: UUID) {
+        selectionSpansPages = false
         if selected != [id] { selected = [id] }
         if detailID != id { detailID = id }
         detailPresented = true
     }
     func removeSelection() {
-        items.removeAll { selected.contains($0.id) }
-        selected.removeAll()
-        detailID = nil
-        anchor = nil
-        persistLibrary()
-        restart()
+        let ids = selected
+        guard !ids.isEmpty else { return }
+        if selectionOutsidePage > 0 {
+            let dialog = NSAlert()
+            dialog.messageText = "Удалить выбранные SVG (\(ids.count))?"
+            dialog.informativeText = "Будут удалены также выбранные файлы с других страниц. Исходники в Finder не изменятся."
+            dialog.alertStyle = .warning
+            dialog.addButton(withTitle: "Удалить")
+            dialog.addButton(withTitle: "Отмена")
+            guard dialog.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let updated = items.filter { !ids.contains($0.id) }
+        do {
+            try saveSnapshot(items: updated, tree: collections, tags: tags)
+            clearSelection()
+            items = updated
+            removeCachedResults(ids)
+        } catch { alert = error.localizedDescription }
     }
     func clear() {
         guard !importing else { return }
@@ -679,9 +734,13 @@ final class Workspace: ObservableObject {
         dialog.addButton(withTitle: "Отмена")
         dialog.alertStyle = .warning
         guard dialog.runModal() == .alertFirstButtonReturn else { return }
-        job?.cancel(); generation = UUID()
-        items = []; selected = []; detailID = nil; busy = false; total = 0; progress = 0
-        persistLibrary()
+        let ids = Set(items.map(\.id))
+        do {
+            try saveSnapshot(items: [], tree: collections, tags: tags)
+            job?.cancel(); job = nil; generation = UUID(); optimizationQueue.reset(); queuedSettings.removeAll()
+            clearSelection(); items = []; busy = false; total = 0; progress = 0
+            removeCachedResults(ids)
+        } catch { alert = error.localizedDescription }
     }
     func openFiles() {
         let panel = NSOpenPanel()
@@ -708,7 +767,7 @@ final class Workspace: ObservableObject {
         if let collectionID { reveal(collectionID); scope = .collection(collectionID) }
         else if scope != .unfiled { scope = .filter(.all) }
         search = ""; clearTagFilters(); selectOnPage([item.id])
-        restart()
+        enqueueNew([item.id])
     }
     func importURLs(_ urls: [URL]) {
         importURLs(urls, into: activeCollection, reassignExisting: activeCollection != nil || scope == .unfiled)
@@ -767,7 +826,7 @@ final class Workspace: ObservableObject {
                 else { scope = .filter(.all) }
                 search = ""; clearTagFilters()
                 selectOnPage(Set(placed.map(\.id)).union(moved))
-                if !placed.isEmpty { restart() }
+                enqueueNew(placed.map(\.id))
             }
             if !result.errors.isEmpty { alert = result.errors.prefix(8).joined(separator: "\n") }
             else if result.items.isEmpty { alert = "В выбранных файлах или папках нет SVG." }
@@ -801,41 +860,107 @@ final class Workspace: ObservableObject {
         }
         return (items, errors)
     }
-    func restart(delay: Bool = false) {
-        job?.cancel()
-        let token = UUID(); generation = token
-        let settings = self.settings
-        let ids = items.map(\.id)
-        items = items.map { item in var copy = item; copy.state = .pending; copy.message = nil; return copy }
-        total = ids.count; progress = 0; busy = !ids.isEmpty
+    private func removeCachedResults(_ ids: Set<UUID>) {
+        for id in ids {
+            do { try optimizationCache.remove(id) }
+            catch { alert = "Не удалось удалить часть кэша: " + error.localizedDescription }
+        }
+    }
+    private func cache(_ record: CachedOptimization, id: UUID, replacesQueuedMarker: Bool = false) {
+        do { try optimizationCache.save(record, id: id) }
+        catch {
+            // Do not leave an old "queued" marker after a failed result write.
+            if replacesQueuedMarker { try? optimizationCache.remove(id) }
+            alert = "Не удалось сохранить результат оптимизации: " + error.localizedDescription
+        }
+    }
+    private func enqueueNew(_ ids: [UUID]) {
         guard !ids.isEmpty else { return }
+        let newIDs = Set(ids)
+        var updated = items
+        for index in updated.indices where newIDs.contains(updated[index].id) {
+            let item = updated[index]
+            cache(CachedOptimization(sourceDigest: CachedOptimization.digest(item.raw), status: .queued), id: item.id)
+            updated[index].autoQueued = true
+        }
+        items = updated
+        enqueueOptimization(ids)
+    }
+    /// Explicit reoptimization only. No settings, metadata or engine observer calls this.
+    func restart() {
+        guard !busy else { return }
+        enqueueOptimization(items.map(\.id))
+    }
+    func optimizeSelection() {
+        guard !busy else { return }
+        enqueueOptimization(selection.map(\.id))
+    }
+    func outdatedCount(engineVersion: String) -> Int {
+        let key = settings.cacheKey
+        return items.filter { item in
+            item.isReady && (item.optimizedWithSettings != key || item.optimizedWithEngine != engineVersion)
+        }.count
+    }
+    private func enqueueOptimization(_ ids: [UUID]) {
+        let count = optimizationQueue.enqueue(ids)
+        guard count > 0 else { return }
+        // Keep the configuration in force when the job was explicitly queued.
+        for id in optimizationQueue.waiting.suffix(count) { queuedSettings[id] = settings }
+        if busy { total += count; return }
+        total = count; progress = 0; busy = true
+        let token = UUID(); generation = token
         job = Task {
-            if delay { try? await Task.sleep(nanoseconds: 300_000_000) }
-            for id in ids {
-                guard !Task.isCancelled, generation == token else { return }
-                guard let index = items.firstIndex(where: {$0.id == id}) else { continue }
-                items[index].state = .working
+            while !Task.isCancelled, generation == token, let id = optimizationQueue.take() {
+                let settings = queuedSettings.removeValue(forKey: id) ?? self.settings
+                guard let index = items.firstIndex(where: { $0.id == id }) else {
+                    optimizationQueue.finish(); progress += 1; continue
+                }
                 let source = items[index].source, raw = items[index].raw
-                let result: Result<EngineOutput, Error>
+                items[index].state = .working
+                let result: Result<(output: EngineOutput, version: String), Error>
                 do { result = .success(try await SVGEngine.shared.optimize(source: source, raw: raw, settings: settings)) }
                 catch { result = .failure(error) }
                 guard !Task.isCancelled, generation == token else { return }
-                guard let current = items.firstIndex(where: {$0.id == id}) else { continue }
-                // Publish one item update, rather than one event per changed field.
-                var item = items[current]
-                switch result {
-                case let .success(output): item.output = output; item.state = .ready
-                case let .failure(error): item.output = nil; item.message = error.localizedDescription; item.state = .failed
+                if let current = items.firstIndex(where: { $0.id == id }) {
+                    var item = items[current]
+                    let digest = CachedOptimization.digest(raw)
+                    let record: CachedOptimization
+                    switch result {
+                    case let .success(value):
+                        record = CachedOptimization(sourceDigest: digest, status: .ready, output: value.output,
+                                                    settingsKey: settings.cacheKey, engineVersion: value.version)
+                        item.output = value.output; item.message = nil; item.state = .ready
+                        item.optimizedWithSettings = settings.cacheKey; item.optimizedWithEngine = value.version
+                    case let .failure(error):
+                        record = CachedOptimization(sourceDigest: digest, status: .failed, message: error.localizedDescription)
+                        item.output = nil; item.message = error.localizedDescription; item.state = .failed
+                        item.optimizedWithSettings = nil; item.optimizedWithEngine = nil
+                    }
+                    cache(record, id: id, replacesQueuedMarker: item.autoQueued)
+                    item.autoQueued = false
+                    items[current] = item
                 }
-                items[current] = item
+                optimizationQueue.finish()
                 progress += 1
             }
-            if generation == token { busy = false }
+            if generation == token { busy = false; job = nil }
         }
     }
     func stop() {
-        job?.cancel(); generation = UUID(); busy = false
-        for index in items.indices where items[index].state == .working { items[index].state = .pending }
+        job?.cancel(); job = nil; generation = UUID(); optimizationQueue.reset(); queuedSettings.removeAll()
+        busy = false
+        var updated = items
+        for index in updated.indices {
+            if updated[index].autoQueued {
+                cache(CachedOptimization(sourceDigest: CachedOptimization.digest(updated[index].raw), status: .pending), id: updated[index].id, replacesQueuedMarker: true)
+                updated[index].autoQueued = false
+            }
+            if updated[index].state == .working {
+                // A cancelled manual run keeps its previous result.
+                updated[index].state = updated[index].output != nil ? .ready : (updated[index].message != nil ? .failed : .pending)
+            }
+        }
+        items = updated
     }
     func copy(_ item: SVGItem, original: Bool = false) {
         guard let text = original ? item.source : item.output?.data else { return }

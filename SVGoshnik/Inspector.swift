@@ -84,7 +84,7 @@ struct CompatibilityContext {
 }
 
 /// The manual selection is a draft, so a change of several controls triggers
-/// one optimization only after the user presses Apply.
+/// one settings update after Apply. Optimization of saved files is manual.
 @MainActor
 private struct InteractionManualEditor: View {
     @ObservedObject var workspace: Workspace
@@ -741,6 +741,23 @@ struct InspectorView: View {
                         Button { workspace.saveOptimizationProfile() } label: {
                             Label("Сохранить профиль", systemImage: "bookmark")
                         }.controlSize(.small)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        let outdated = workspace.outdatedCount(engineVersion: engineUpdater.version)
+                        let pending = workspace.items.filter { $0.state == .pending && !$0.autoQueued }.count
+                        if outdated > 0 || pending > 0 {
+                            Label("Требуют ручной оптимизации: \(outdated + pending)", systemImage: "clock.arrow.circlepath")
+                                .font(.caption.weight(.medium)).foregroundStyle(AppPalette.warning)
+                            Text("Сохранённые результаты не пересчитываются автоматически. Новые SVG обрабатываются при добавлении.")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button("Оптимизировать все") { workspace.restart() }
+                                .controlSize(.small).disabled(workspace.busy || workspace.items.isEmpty)
+                        } else {
+                            Text("Новые SVG — автоматически. Вся библиотека — по кнопке оптимизации (⌘R).")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     GroupBox {
                         VStack(alignment: .leading, spacing: 9) {

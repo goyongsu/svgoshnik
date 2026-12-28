@@ -277,6 +277,11 @@ struct OptimizationSettings: Codable, Equatable {
     var pretty = false
     var enabled = Set(PluginCatalog.all.filter(\.enabledByDefault).map(\.id))
     var orderedPlugins: [String] { PluginCatalog.all.map(\.id).filter { enabled.contains($0) } }
+    // Deterministic identity for cached results; plugin order is significant.
+    var cacheKey: String {
+        [String(floatPrecision), String(transformPrecision), String(multipass), String(pretty),
+         orderedPlugins.joined(separator: ",")].joined(separator: "|")
+    }
     static func saved() -> Self {
         guard let data = UserDefaults.standard.data(forKey: "optimizer.settings.v1"),
               let value = try? JSONDecoder().decode(Self.self, from: data) else { return Self() }
@@ -296,15 +301,6 @@ struct OptimizationSettings: Codable, Equatable {
     }
 }
 
-struct EngineOutput: Decodable {
-    let data: String
-    let originalGzip: Int
-    let optimizedGzip: Int
-    let width: Double
-    let height: Double
-    var byteCount: Int { data.utf8.count }
-}
-
 struct SVGItem: Identifiable {
     var id = UUID()
     let name: String
@@ -318,6 +314,9 @@ struct SVGItem: Identifiable {
     var output: EngineOutput?
     var state: ItemState = .pending
     var message: String?
+    var autoQueued = false
+    var optimizedWithSettings: String?
+    var optimizedWithEngine: String?
     var bytes: Int { raw.count }
     var isReady: Bool { state == .ready && output != nil }
     func sizes(gzip: Bool) -> (Int, Int)? {
@@ -334,7 +333,7 @@ enum GalleryFilter: String, CaseIterable, Identifiable {
     case all, ready, pending, failed
     var id: String { rawValue }
     var title: String {
-        switch self { case .all: "Все файлы"; case .ready: "Оптимизированные"; case .pending: "В очереди"; case .failed: "Ошибки" }
+        switch self { case .all: "Все файлы"; case .ready: "Оптимизированные"; case .pending: "Ожидают обработки"; case .failed: "Ошибки" }
     }
     var symbol: String {
         switch self { case .all: "square.grid.2x2"; case .ready: "checkmark.circle"; case .pending: "clock"; case .failed: "exclamationmark.triangle" }

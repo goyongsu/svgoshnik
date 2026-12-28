@@ -1,14 +1,14 @@
 # svgoshnik
 
-**0.9.4 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+**0.9.5 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
 
 The split export control opens a folder picker for selected, ready SVGs; its arrow opens all export options.
 
-Library pagination: 15, 25 (default), 50, 100 or 150 SVGs per page; Cmd+A selects the current page in both grid and list views.
+Library pagination: 15, 25 (default), 50, 100 or 150 SVGs per page; Cmd+A selects the current page; Select all (Cmd+Shift+A) selects all matching local results across pages in both grid and list views.
 
 A native macOS batch SVG optimizer and local icon library for designers and developers.
 
-- Batch optimization, before/after preview, raw and gzip size comparison.
+- Batch optimization, before/after preview, raw and gzip size comparison. New imports are queued automatically; saved results persist between launches. Re-optimize all (Cmd+R) or selected items manually. After upgrading from an earlier version, run one manual optimization to populate the new cache.
 - Nested collections, colored tags and filters; custom optimization profiles.
 - Documented optimization settings and conflict-resolution guidance.
 - Light/dark appearance and full-screen preview.

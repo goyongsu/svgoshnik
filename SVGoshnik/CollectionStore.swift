@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 struct SVGCollection: Identifiable, Codable, Equatable {
     let id: UUID
@@ -335,5 +336,92 @@ struct TagTree: Codable, Equatable {
             throw CollectionError.message("Это название зарезервировано для системной метки источника.")
         }
         return name
+    }
+}
+
+// Independent, atomic records: optimization never rewrites the original library
+// or invalidates results when collections/tags change.
+struct EngineOutput: Codable, Equatable {
+    let data: String
+    let originalGzip: Int
+    let optimizedGzip: Int
+    let width: Double
+    let height: Double
+    var byteCount: Int { data.utf8.count }
+}
+struct CachedOptimization: Codable, Equatable {
+    enum Status: String, Codable { case queued, pending, ready, failed }
+    let sourceDigest: String
+    let status: Status
+    var output: EngineOutput? = nil
+    var message: String? = nil
+    var settingsKey: String? = nil
+    var engineVersion: String? = nil
+
+    static func digest(_ raw: Data) -> String {
+        SHA256.hash(data: raw).map { String(format: "%02x", $0) }.joined()
+    }
+    var valid: Bool {
+        switch status {
+        case .ready: return output != nil && settingsKey != nil && engineVersion != nil
+        case .failed: return output == nil && message != nil
+        case .queued, .pending: return output == nil && message == nil
+        }
+    }
+}
+struct OptimizationCache {
+    let directory: URL
+    init(libraryURL: URL) {
+        directory = libraryURL.deletingLastPathComponent()
+            .appendingPathComponent("optimization-cache-v1", isDirectory: true)
+    }
+    private func url(_ id: UUID) -> URL {
+        directory.appendingPathComponent(id.uuidString + ".json")
+    }
+    func load(id: UUID, raw: Data) throws -> CachedOptimization? {
+        let file = url(id)
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        let record = try JSONDecoder().decode(CachedOptimization.self, from: Data(contentsOf: file))
+        guard record.valid, record.sourceDigest == CachedOptimization.digest(raw) else { return nil }
+        return record
+    }
+    func save(_ record: CachedOptimization, id: UUID) throws {
+        guard record.valid else { throw CollectionError.message("Некорректная запись кэша.") }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(record).write(to: url(id), options: .atomic)
+    }
+    func remove(_ id: UUID) throws {
+        let file = url(id)
+        if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+    }
+}
+
+/// A queue accepts imports during an active run without duplicating existing work.
+struct OptimizationQueue {
+    private(set) var waiting: [UUID] = []
+    private(set) var active: UUID?
+    mutating func enqueue(_ ids: [UUID]) -> Int {
+        var known = Set(waiting)
+        if let active { known.insert(active) }
+        let added = ids.filter { known.insert($0).inserted }
+        waiting.append(contentsOf: added)
+        return added.count
+    }
+    mutating func take() -> UUID? {
+        guard active == nil, !waiting.isEmpty else { return nil }
+        let id = waiting.removeFirst()
+        active = id
+        return id
+    }
+    mutating func finish() { active = nil }
+    mutating func reset() { waiting.removeAll(); active = nil }
+}
+
+/// Selection may be restricted to a page or all matching local results.
+enum GallerySelection {
+    static func all(_ ids: [UUID]) -> Set<UUID> { Set(ids) }
+    static func reconciled(_ selected: Set<UUID>, pageIDs: Set<UUID>,
+                           allIDs: Set<UUID>, acrossPages: Bool) -> Set<UUID> {
+        selected.intersection(acrossPages ? allIDs : pageIDs)
     }
 }

@@ -318,6 +318,19 @@ struct GalleryView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .help("Диапазон файлов текущей страницы после фильтрации и сортировки")
+            Button {
+                workspace.selectAllResults()
+                galleryFocused = true
+            } label: {
+                ViewThatFits(in: .horizontal) {
+                    Text("Выбрать все").fixedSize()
+                    Image(systemName: "checkmark.circle")
+                }
+            }
+            .controlSize(.small)
+            .disabled(pages.total == 0)
+            .accessibilityLabel("Выбрать все результаты")
+            .help("Выбрать все \(pages.total) SVG текущего списка, включая остальные страницы (⌘⇧A)")
             Spacer(minLength: 4)
             HStack(spacing: 3) {
                 pageButton("backward.end", help: "Первая страница", page: 0, disabled: pages.page == 0)
@@ -341,7 +354,7 @@ struct GalleryView: View {
             .controlSize(.small)
             .labelsHidden()
             .fixedSize()
-            .help("Количество SVG на странице. Cmd+A выделяет все файлы только на текущей странице.")
+            .help("Количество SVG на странице. ⌘A — текущая страница; ⌘⇧A — все результаты текущего списка.")
             .accessibilityLabel("Количество SVG на странице")
         }
         .font(.caption)
@@ -374,7 +387,16 @@ struct GalleryView: View {
                 Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
                 Text("\(workspace.visible.filter(\.isReady).count) готово")
             }
-            if !workspace.selected.isEmpty { Text("·  \(workspace.selected.count) выбрано") }
+            if !workspace.selected.isEmpty {
+                Text("·  \(workspace.selected.count) выбрано")
+                    .help(workspace.selectionOutsidePage > 0
+                          ? "Включая \(workspace.selectionOutsidePage) SVG с других страниц"
+                          : "Выбранные SVG текущей страницы")
+                if workspace.selectionOutsidePage > 0 {
+                    Image(systemName: "square.stack").help("Выделение включает другие страницы")
+                        .accessibilityLabel("Выделение включает другие страницы")
+                }
+            }
             Spacer()
             if before > 0 {
                 Text(gzip ? "gzip" : "SVG").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)

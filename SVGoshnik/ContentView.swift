@@ -46,12 +46,12 @@ struct ContentView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { workspace.restart() } label: { Label("Оптимизировать", systemImage: "wand.and.stars") }
-                    .disabled(workspace.items.isEmpty).help("Оптимизировать все файлы")
+                    .disabled(workspace.items.isEmpty || workspace.busy).help("Переоптимизировать все файлы вручную (⌘R)")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    if let first = workspace.selection.first { workspace.openDetail(first.id) }
-                } label: { Label("Просмотр", systemImage: "eye") }.disabled(workspace.selection.isEmpty).help("Подробный просмотр (⌘Y)")
+                    if let first = workspace.focused { workspace.openDetail(first.id) }
+                } label: { Label("Просмотр", systemImage: "eye") }.disabled(workspace.focused == nil).help("Подробный просмотр (⌘Y)")
             }
             ToolbarItem(placement: .primaryAction) {
                 // A native split control: each segment has its own action,

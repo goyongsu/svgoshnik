@@ -118,8 +118,7 @@ final class EngineUpdater: ObservableObject {
             self.offer = nil
             progress = 1
             status = "Обновление установлено"
-            // Restart from original SVGs; old results cannot be exported as current.
-            workspace.restart()
+            append("Сохранённые результаты не изменены. Для перерасчёта нажмите «Оптимизировать все» вручную.")
         } catch {
             failed = true; progress = 0
             status = "Обновление не установлено"
@@ -142,7 +141,7 @@ final class EngineUpdater: ObservableObject {
             progress = 1; status = "Восстановлен SVGO \(version)"
             append(status)
             if let compatibility { for line in compatibility.log { append(line) } }
-            workspace.restart()
+            append("Сохранённые результаты не изменены. Для перерасчёта нажмите «Оптимизировать все» вручную.")
         } catch {
             failed = true; progress = 0; status = "Не удалось выполнить откат"
             append(error.localizedDescription)
@@ -250,7 +249,7 @@ struct EngineUpdateSheet: View {
         .confirmationDialog("Вернуть предыдущую версию SVGO?", isPresented: $confirmRollback) {
             Button("Выполнить откат") { tab = 0; Task { await updater.rollback(workspace: workspace, toBundled: rollbackBundled) } }
             Button("Отмена", role: .cancel) {}
-        } message: { Text("SVG будут повторно оптимизированы. Исходники и история обновлений сохранятся.") }
+        } message: { Text("Сохранённые результаты SVG не изменятся. Повторный расчёт запускается вручную. Исходники и история обновлений сохранятся.") }
         .task { await updater.check() }
     }
 
