@@ -419,6 +419,11 @@ struct OptimizationQueue {
 
 /// Selection may be restricted to a page or all matching local results.
 enum GallerySelection {
+    /// Scope is the entire filtered list, not just its paginated slice.
+    static func actionTargets(visibleIDs: [UUID], selected: Set<UUID>, selectionFirst: Bool) -> [UUID] {
+        guard selectionFirst, !selected.isEmpty else { return visibleIDs }
+        return visibleIDs.filter { selected.contains($0) }
+    }
     static func all(_ ids: [UUID]) -> Set<UUID> { Set(ids) }
     static func reconciled(_ selected: Set<UUID>, pageIDs: Set<UUID>,
                            allIDs: Set<UUID>, acrossPages: Bool) -> Set<UUID> {

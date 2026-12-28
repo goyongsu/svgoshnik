@@ -23,3 +23,13 @@ const gallery = fs.readFileSync(path.join(__dirname, '../SVGoshnik/Gallery.swift
 assert.ok(!gallery.includes('.onTapGesture(count: 2)'), 'no competing double click gesture');
 assert.equal((gallery.match(/\.onTapGesture \{ handleCardClick\(item\.id\) \}/g) || []).length, 2);
 console.log('PASS: actual renderer alpha-weighted luminance (9 cases); grid/list use immediate click handler.');
+const workspace = fs.readFileSync(path.join(__dirname, '../SVGoshnik/Workspace.swift'), 'utf8');
+assert.ok(src.includes('preview-cache-v1') && src.includes('PropertyListEncoder()') && src.includes('options: .atomic'));
+assert.ok(src.includes('if let previous, !refreshIfChanged && !force { return previous }'));
+assert.ok(src.includes('refreshIfChanged: request.focused'));
+assert.equal((gallery.match(/thumbnail\(item(?:, inset: 3)?\)/g) || []).length, 2, 'grid and list share the same cached thumbnail slot');
+assert.ok(gallery.includes('focused: workspace.detailID == item.id && workspace.selected.contains(item.id)'));
+assert.ok(workspace.includes('GallerySelection.actionTargets(visibleIDs: visible.map(\\.id), selected: selected, selectionFirst: true)'));
+assert.ok(workspace.includes('enqueueOptimization(manualOptimizationIDs)'));
+assert.ok(gallery.includes('workspace.optimize(ids: targets)') && gallery.includes('workspace.refreshPreviews(ids: targets, original: showOriginal)'));
+console.log('PASS: persistent preview wiring, focus-only refresh, shared slot, scoped optimization and context menu.');

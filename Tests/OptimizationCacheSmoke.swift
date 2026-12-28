@@ -63,6 +63,14 @@ struct OptimizationCacheSmoke {
         precondition(GallerySelection.reconciled(all, pageIDs: last, allIDs: all, acrossPages: true) == all)
         let reduced = Set(filtered.dropFirst())
         precondition(GallerySelection.reconciled(all, pageIDs: last, allIDs: reduced, acrossPages: true) == reduced)
-        print("PASS: legacy no auto-queue; cache round-trip, move, digest, failure, interrupted imports, stop, delete; queue deduplication; select across pages")
+        // Imagine these 81 items are the Pending section or local search, with
+        // 25 on screen and other ready items outside the filtered list.
+        let outside = UUID()
+        precondition(GallerySelection.actionTargets(visibleIDs: filtered, selected: [], selectionFirst: true) == filtered)
+        precondition(GallerySelection.actionTargets(visibleIDs: filtered, selected: [filtered[2], filtered[80], outside], selectionFirst: true) == [filtered[2], filtered[80]])
+        precondition(GallerySelection.actionTargets(visibleIDs: filtered, selected: first, selectionFirst: false) == filtered)
+        precondition(GallerySelection.actionTargets(visibleIDs: [], selected: [outside], selectionFirst: true).isEmpty)
+        print("PASS: manual target snapshot covers only filtered list or selected items, including other pages")
+                print("PASS: legacy no auto-queue; cache round-trip, move, digest, failure, interrupted imports, stop, delete; queue deduplication; select across pages")
     }
 }

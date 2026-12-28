@@ -48,10 +48,20 @@ struct SVGoshnikApp: App {
                 }
             }
             CommandMenu("Оптимизация") {
-                Button("Оптимизировать все") { workspace.restart() }.keyboardShortcut("r").disabled(workspace.items.isEmpty || workspace.busy)
-                Button("Оптимизировать выбранные") { workspace.optimizeSelection() }
-                    .disabled(workspace.selected.isEmpty || workspace.busy)
+                Button(workspace.manualOptimizationTitle) { workspace.restart() }
+                    .keyboardShortcut("r").disabled(!workspace.canOptimizeCurrentTarget)
+                if !workspace.selected.isEmpty {
+                    Button("Оптимизировать весь текущий список") { workspace.optimizeCurrentScope() }
+                        .disabled(workspace.visible.isEmpty || workspace.busy)
+                }
                 Button("Остановить очередь") { workspace.stop() }.disabled(!workspace.busy)
+                Divider()
+                Button("Обновить превью текущего списка") {
+                    workspace.refreshPreviews(ids: Set(workspace.visible.map(\.id)))
+                }.disabled(workspace.visible.isEmpty || workspace.busy || workspace.previewRefreshing)
+                Button("Обновить превью выбранных") {
+                    workspace.refreshPreviews(ids: workspace.selected)
+                }.disabled(workspace.selected.isEmpty || workspace.busy || workspace.previewRefreshing || workspace.scope == .nounSearch)
                 Divider()
                 Button("Настройки по умолчанию") { workspace.settings = OptimizationSettings() }
             }

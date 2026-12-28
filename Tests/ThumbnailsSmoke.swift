@@ -53,6 +53,57 @@ struct ThumbnailsSmoke {
             let cached = renderer.cachedResult(key)
             precondition(cached?.prefersDarkCanvas == expected && cached === result, "Classification must share bitmap cache")
         }
-        print("PASS: 25 thumbnails, alpha/aspect ratio, repeated access uses cache, adaptive checker fixtures; \(Date().timeIntervalSince(started))s")
+        // A brand new cache and renderer model a separate process (no memory shared).
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let libraryURL = directory.appendingPathComponent("library-v1.json")
+        let store = GalleryThumbnailDiskStore(libraryURL: libraryURL)
+        let first = GalleryPreviewCache(store: store, renderer: renderer)
+        let id = UUID()
+        let optimized = GalleryThumbnailSlot(itemID: id, original: false)
+        let original = GalleryThumbnailSlot(itemID: id, original: true)
+        let source = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><rect width='24' height='24' fill='#fff'/></svg>"
+        let changed = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><rect width='24' height='24' fill='#171717'/></svg>"
+        guard let initial = await first.preview(slot: optimized, source: source, refreshIfChanged: false),
+              let initialResult = initial.result else { fatalError("First preview missing") }
+        precondition(initialResult.prefersDarkCanvas)
+        let reopenedStore = GalleryThumbnailDiskStore(libraryURL: libraryURL)
+        let reopenedRenderer = SVGThumbnailRenderer()
+        let reopened = GalleryPreviewCache(store: reopenedStore, renderer: reopenedRenderer)
+        let restored = await reopened.preview(slot: optimized, source: source, refreshIfChanged: false)
+        precondition(restored?.result?.png == initialResult.png && restored?.result?.prefersDarkCanvas == true)
+        precondition(reopenedRenderer.renders == 0, "Opening must use the persisted image")
+        let stale = await reopened.preview(slot: optimized, source: changed, refreshIfChanged: false)
+        precondition(stale?.digest == initial.digest && reopenedRenderer.renders == 0,
+                     "Unfocused changed source must retain cached preview")
+        let refreshed = await reopened.preview(slot: optimized, source: changed, refreshIfChanged: true)
+        precondition(refreshed?.digest != initial.digest && refreshed?.result?.prefersDarkCanvas == false)
+        precondition(reopenedRenderer.renders == 1, "Focused stale preview must render exactly once")
+        let unchanged = await reopened.preview(slot: optimized, source: changed, refreshIfChanged: true)
+        precondition(unchanged?.digest == refreshed?.digest && reopenedRenderer.renders == 1)
+        let forced = await reopened.preview(slot: optimized, source: changed, refreshIfChanged: true, force: true)
+        precondition(forced?.digest == refreshed?.digest && reopenedRenderer.renders == 2,
+                     "Explicit preview refresh redraws even unchanged content")
+        let originalResult = await reopened.preview(slot: original, source: source, refreshIfChanged: false)
+        precondition(originalResult?.result?.prefersDarkCanvas == true, "Original has its own cache slot")
+        let persisted = await reopenedStore.load(optimized)
+        precondition(persisted?.sourceDigest == refreshed?.digest && persisted?.prefersDarkCanvas == false)
+        // Failed first renders do not create an endless loop on reopening.
+        let failedSlot = GalleryThumbnailSlot(itemID: UUID(), original: false)
+        let failedDigest = await reopenedStore.digest(source)
+        do {
+            try await reopenedStore.save(.init(sourceDigest: failedDigest, png: nil, prefersDarkCanvas: false), slot: failedSlot)
+        } catch { fatalError("Unable to seed failed preview: \(error)") }
+        let beforeFailure = reopenedRenderer.renders
+        let failure = await reopened.preview(slot: failedSlot, source: source, refreshIfChanged: false)
+        precondition(failure != nil && failure?.result == nil && reopenedRenderer.renders == beforeFailure)
+        let retry = await reopened.preview(slot: failedSlot, source: source, refreshIfChanged: true)
+        precondition(retry?.result != nil, "A focused failed preview must retry")
+        await reopenedStore.remove([id])
+        let removedOriginal = await reopenedStore.load(original)
+        let removedOptimized = await reopenedStore.load(optimized)
+        precondition(removedOriginal == nil && removedOptimized == nil)
+        print("PASS: persistent preview across fresh renderer instances; stale/focused policy; separate modes; failed preview retry; deletion")
+                print("PASS: 25 thumbnails, alpha/aspect ratio, repeated access uses cache, adaptive checker fixtures; \(Date().timeIntervalSince(started))s")
     }
 }

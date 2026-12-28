@@ -118,7 +118,7 @@ final class EngineUpdater: ObservableObject {
             self.offer = nil
             progress = 1
             status = "Обновление установлено"
-            append("Сохранённые результаты не изменены. Для перерасчёта нажмите «Оптимизировать все» вручную.")
+            append("Сохранённые результаты не изменены. Для перерасчёта откройте нужный список или выберите SVG, затем нажмите ⌘R.")
         } catch {
             failed = true; progress = 0
             status = "Обновление не установлено"
@@ -141,7 +141,7 @@ final class EngineUpdater: ObservableObject {
             progress = 1; status = "Восстановлен SVGO \(version)"
             append(status)
             if let compatibility { for line in compatibility.log { append(line) } }
-            append("Сохранённые результаты не изменены. Для перерасчёта нажмите «Оптимизировать все» вручную.")
+            append("Сохранённые результаты не изменены. Для перерасчёта откройте нужный список или выберите SVG, затем нажмите ⌘R.")
         } catch {
             failed = true; progress = 0; status = "Не удалось выполнить откат"
             append(error.localizedDescription)

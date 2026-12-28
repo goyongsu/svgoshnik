@@ -30,4 +30,4 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: svgoshnik-macOS-universal
-          path: build/svgoshnik-0.9.5-macOS-universal.zip
+          path: build/svgoshnik-0.9.6-macOS-universal.zip

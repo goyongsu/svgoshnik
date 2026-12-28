@@ -1,6 +1,6 @@
 # svgoshnik
 
-**0.9.5 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
+**0.9.6 Beta · macOS 14+ · SVGO 4.1.0 · MIT**
 
 The split export control opens a folder picker for selected, ready SVGs; its arrow opens all export options.
 
@@ -8,14 +8,14 @@ Library pagination: 15, 25 (default), 50, 100 or 150 SVGs per page; Cmd+A select
 
 A native macOS batch SVG optimizer and local icon library for designers and developers.
 
-- Batch optimization, before/after preview, raw and gzip size comparison. New imports are queued automatically; saved results persist between launches. Re-optimize all (Cmd+R) or selected items manually. After upgrading from an earlier version, run one manual optimization to populate the new cache.
+- Batch optimization, before/after preview, raw and gzip size comparison. New imports are queued automatically; saved results persist between launches. Cmd+R re-optimizes selected items, or the whole current filtered list if nothing is selected. Upgrading from 0.9.4 or earlier requires one manual optimization of All files; 0.9.5 results are retained.
 - Nested collections, colored tags and filters; custom optimization profiles.
 - Documented optimization settings and conflict-resolution guidance.
 - Light/dark appearance and full-screen preview.
 - Optional Noun Project search with your own API credentials and applicable licensing terms.
 - In-app SVGO update checking and history.
 - Separate application update center with GitHub release notes, beta/stable channels and manual archive downloads.
-- Cached thumbnails, adaptive checker contrast, immediate selection and inline creation of nested collections when importing.
+- Persistent gallery thumbnails shared between grid and list; first-time generation, refresh stale artwork on focus or explicitly via the context menu. Separate SVGO and preview actions; adaptive checker contrast.
 
 ## Build locally (recommended)
 

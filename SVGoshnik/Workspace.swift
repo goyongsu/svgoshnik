@@ -71,6 +71,8 @@ final class Workspace: ObservableObject {
     @Published var busy = false
     @Published var importing = false
     @Published var exporting = false
+    @Published private(set) var previewRefreshing = false
+    @Published private(set) var previewRevisions: [UUID: Int] = [:]
     @Published var alert: String?
     @Published var pastePresented = false
     @Published var detailPresented = false
@@ -861,6 +863,8 @@ final class Workspace: ObservableObject {
         return (items, errors)
     }
     private func removeCachedResults(_ ids: Set<UUID>) {
+        GalleryPreviewCache.shared.remove(ids)
+        previewRevisions = previewRevisions.filter { !ids.contains($0.key) }
         for id in ids {
             do { try optimizationCache.remove(id) }
             catch { alert = "Не удалось удалить часть кэша: " + error.localizedDescription }
@@ -886,18 +890,57 @@ final class Workspace: ObservableObject {
         items = updated
         enqueueOptimization(ids)
     }
-    /// Explicit reoptimization only. No settings, metadata or engine observer calls this.
+    /// Capture the current filtered list before processing; a pending item may
+    /// leave the list as soon as its state changes. Never expand to the library.
+    var manualOptimizationIDs: [UUID] {
+        GallerySelection.actionTargets(visibleIDs: visible.map(\.id), selected: selected, selectionFirst: true)
+    }
+    var manualOptimizationCount: Int { selected.isEmpty ? visible.count : selected.count }
+    var canOptimizeCurrentTarget: Bool { !busy && scope != .nounSearch && manualOptimizationCount > 0 }
+    var manualOptimizationTitle: String {
+        selected.isEmpty ? "Оптимизировать текущий список" : "Оптимизировать выбранные"
+    }
     func restart() {
         guard !busy else { return }
-        enqueueOptimization(items.map(\.id))
+        enqueueOptimization(manualOptimizationIDs)
     }
-    func optimizeSelection() {
+    func optimizeCurrentScope() {
         guard !busy else { return }
-        enqueueOptimization(selection.map(\.id))
+        enqueueOptimization(visible.map(\.id))
+    }
+    func optimizeSelection() { optimize(ids: selected) }
+    func optimize(ids: Set<UUID>) {
+        guard !busy, scope != .nounSearch, !ids.isEmpty else { return }
+        enqueueOptimization(items.filter { ids.contains($0.id) }.map(\.id))
+    }
+    func previewSource(_ item: SVGItem, original: Bool) -> String {
+        original ? item.source : (item.output?.data ?? item.source)
+    }
+    func refreshPreviews(ids: Set<UUID>, original: Bool = UserDefaults.standard.bool(forKey: "gallery.original")) {
+        guard !previewRefreshing, !busy, scope != .nounSearch else { return }
+        let targets = items.filter { ids.contains($0.id) }.map(\.id)
+        guard !targets.isEmpty else { return }
+        previewRefreshing = true
+        Task {
+            var refreshed = Set<UUID>()
+            for id in targets {
+                guard let item = items.first(where: { $0.id == id }) else { continue }
+                let slot = GalleryThumbnailSlot(itemID: id, original: original)
+                _ = await GalleryPreviewCache.shared.preview(slot: slot, source: previewSource(item, original: original),
+                                                              refreshIfChanged: true, force: true)
+                refreshed.insert(id)
+            }
+            // One publication for the batch, and only its affected tiles reload.
+            var revisions = previewRevisions
+            let existing = Set(items.map(\.id))
+            for id in refreshed.intersection(existing) { revisions[id, default: 0] += 1 }
+            previewRevisions = revisions
+            previewRefreshing = false
+        }
     }
     func outdatedCount(engineVersion: String) -> Int {
         let key = settings.cacheKey
-        return items.filter { item in
+        return visible.filter { item in
             item.isReady && (item.optimizedWithSettings != key || item.optimizedWithEngine != engineVersion)
         }.count
     }

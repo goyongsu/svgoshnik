@@ -744,17 +744,17 @@ struct InspectorView: View {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         let outdated = workspace.outdatedCount(engineVersion: engineUpdater.version)
-                        let pending = workspace.items.filter { $0.state == .pending && !$0.autoQueued }.count
+                        let pending = workspace.visible.filter { $0.state == .pending && !$0.autoQueued }.count
                         if outdated > 0 || pending > 0 {
-                            Label("Требуют ручной оптимизации: \(outdated + pending)", systemImage: "clock.arrow.circlepath")
+                            Label("В текущем списке требуют оптимизации: \(outdated + pending)", systemImage: "clock.arrow.circlepath")
                                 .font(.caption.weight(.medium)).foregroundStyle(AppPalette.warning)
                             Text("Сохранённые результаты не пересчитываются автоматически. Новые SVG обрабатываются при добавлении.")
                                 .font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Button("Оптимизировать все") { workspace.restart() }
-                                .controlSize(.small).disabled(workspace.busy || workspace.items.isEmpty)
+                            Button(workspace.manualOptimizationTitle) { workspace.restart() }
+                                .controlSize(.small).disabled(!workspace.canOptimizeCurrentTarget)
                         } else {
-                            Text("Новые SVG — автоматически. Вся библиотека — по кнопке оптимизации (⌘R).")
+                            Text("Новые SVG — автоматически. ⌘R — выбранные SVG или весь текущий список.")
                                 .font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -763,7 +763,7 @@ struct InspectorView: View {
                         VStack(alignment: .leading, spacing: 9) {
                             toggleRow("Показать оригиналы", isOn: $showOriginal, content: SettingHelp(
                                 title: "Показать оригиналы",
-                                description: "Переключает изображения в галерее между исходными и оптимизированными. Не меняет оптимизацию или экспорт.",
+                                description: "Переключает изображения в галерее между исходными и оптимизированными. Превью хранятся на диске и актуализируются при выборе SVG или вручную. Не меняет оптимизацию или экспорт.",
                                 values: "Вкл. — исходный SVG. Выкл. — готовый результат (по умолчанию).",
                                 recommendation: "Переключайте для быстрой проверки внешнего вида. Для точного сравнения откройте подробный просмотр."
                             ))

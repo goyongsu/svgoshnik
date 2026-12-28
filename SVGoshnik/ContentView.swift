@@ -46,7 +46,8 @@ struct ContentView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { workspace.restart() } label: { Label("Оптимизировать", systemImage: "wand.and.stars") }
-                    .disabled(workspace.items.isEmpty || workspace.busy).help("Переоптимизировать все файлы вручную (⌘R)")
+                    .disabled(!workspace.canOptimizeCurrentTarget)
+                    .help("\(workspace.manualOptimizationTitle) (\(workspace.manualOptimizationCount)) — ⌘R")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {

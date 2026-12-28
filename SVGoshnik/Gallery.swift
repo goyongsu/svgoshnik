@@ -161,12 +161,18 @@ struct GalleryView: View {
         }
     }
     private func previewSource(_ item: SVGItem) -> String {
-        showOriginal || !item.isReady ? item.source : (item.output?.data ?? item.source)
+        workspace.previewSource(item, original: showOriginal)
+    }
+    private func thumbnail(_ item: SVGItem, inset: CGFloat = 18) -> some View {
+        SVGThumbnail(itemID: item.id, source: previewSource(item), name: item.name,
+                     background: background, original: showOriginal,
+                     focused: workspace.detailID == item.id && workspace.selected.contains(item.id),
+                     revision: workspace.previewRevisions[item.id, default: 0], inset: inset)
     }
     private func card(_ item: SVGItem) -> some View {
         let isSelected = workspace.selected.contains(item.id)
         return VStack(alignment: .leading, spacing: 7) {
-            SVGThumbnail(source: previewSource(item), name: item.name, background: background)
+            thumbnail(item)
                 .frame(height: tileSize * 0.72)
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(alignment: .topTrailing) {
@@ -225,7 +231,7 @@ struct GalleryView: View {
     }
     private func listRow(_ item: SVGItem) -> some View {
                 HStack(spacing: 12) {
-                    SVGThumbnail(source: previewSource(item), name: item.name, background: background, inset: 3, pixels: 128)
+                    thumbnail(item, inset: 3)
                         .frame(width: 43, height: 40).clipShape(RoundedRectangle(cornerRadius: 4))
                     VStack(alignment: .leading) {
                         HStack(spacing: 5) {
@@ -278,6 +284,15 @@ struct GalleryView: View {
             workspace.choose(item.id, modifiers: [])
             workspace.requestFullPreview()
         }
+        Divider()
+        let targets = itemIDs(for: item)
+        Button(targets.count == 1 ? "Оптимизировать SVG" : "Оптимизировать выбранные (\(targets.count))") {
+            workspace.optimize(ids: targets)
+        }.disabled(workspace.busy)
+        Button(targets.count == 1 ? "Обновить превью" : "Обновить превью выбранных (\(targets.count))") {
+            workspace.refreshPreviews(ids: targets, original: showOriginal)
+        }.disabled(workspace.previewRefreshing || workspace.busy)
+        Divider()
         Button("Копировать оптимизированный SVG") { workspace.copy(item) }.disabled(!item.isReady)
         Button("Копировать исходный SVG") { workspace.copy(item, original: true) }
         Button("Сохранить оригинал…") { workspace.saveOriginal(item) }
@@ -379,7 +394,10 @@ struct GalleryView: View {
     private var statusBar: some View {
         let (before, after) = workspace.totals(gzip: gzip)
         return HStack(spacing: 9) {
-            if workspace.busy {
+            if workspace.previewRefreshing && !workspace.busy {
+                ProgressView().controlSize(.mini)
+                Text("Обновление превью…")
+            } else if workspace.busy {
                 ProgressView(value: Double(workspace.progress), total: Double(max(1, workspace.total))).frame(width: 90)
                 Text("\(workspace.progress)/\(workspace.total)")
                 Button { workspace.stop() } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).help("Остановить очередь")
